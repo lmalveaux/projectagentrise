@@ -1368,6 +1368,15 @@ body[data-theme^="sky-view"] .topbar .date {
         .table-floor { grid-template-columns: 1fr; }
         .seat-head { flex-direction: column; }
       }
+
+      #accountDialog :is(#authSignIn, #authSignup)::after {
+        content: "Agent Rise Pro is a software platform for licensed insurance professionals. We do not sell or solicit Medicare plans.";
+        display: block;
+        margin: 16px auto 0;
+        max-width: 42ch;
+        font-size: .85rem;
+        line-height: 1.45;
+      }
     </style>
   </head>
   <body>
@@ -1396,6 +1405,7 @@ body[data-theme^="sky-view"] .topbar .date {
               <div class="marketing-business-text">
                 <p class="marketing-feature-kicker">Your Business. Your Rules. One System.</p>
                 <h2 id="marketingEntrepreneurTitle">Own Your Time, Keep Your Money</h2>
+                <p><strong>A B2B Software Tool for Licensed Insurance Agents and Agency Owners.</strong></p>
                 <p class="marketing-narrative-copy">When you are an independent agent, no one is managing your book but you. Distractions kill momentum. Lost follow-ups kill revenue. Agent Rise Pro isn't just a CRM; it's a daily operating system designed to keep you focused on the work that makes money and protects your time.</p>
               </div>
               <div class="marketing-business-logo"><img src="assets/images/arp-success-banner.gif?v=2" alt="Agent Rise Pro helps independent agents save time, stay organized, and grow income" /></div>
