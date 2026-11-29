@@ -2155,7 +2155,6 @@ console.log('Jazz interface loaded');
 const FMO_IMO_STARTERS=['Integrity Marketing Group','Ritter Insurance Marketing','HealthMarkets','NABIP','Precision Senior Marketing','New Horizons Insurance Marketing'];
 const JAZZ_STARTER_QUESTIONS=['What final expense carriers are in JIT?','What is on my calendar today?','Help me write a follow-up email.'];
 const safeArray=value=>Array.isArray(value)?value:[];
-const JAZZ_PREVIEW_MESSAGE='I am currently in preview mode. My full memory and deep context features unlock on Christmas Day!';
 const JAZZ_MEMORY_PREVIEW_MESSAGE='My full long-term memory unlocks in the Pro version at Christmas. Right now, I can help you with basic questions and drafting.';
 const JAZZ_PRO_MEMORY_ENABLED=false;
 const INDUSTRY_NEWS_FEED='https://www.kff.org/topic/medicare/feed/';
@@ -2263,7 +2262,7 @@ function requestDemoSignIn(){
 }
 function scheduleDemoSignInPrompt(){clearTimeout(demoSignInTimer);const button=$('demoFloatingSignIn');if(button)button.hidden=true;demoSignInTimer=setTimeout(()=>{if(pilot.demo&&$('demoFloatingSignIn'))$('demoFloatingSignIn').hidden=false;},60000);}
 function clearDemoSignInPrompt(){clearTimeout(demoSignInTimer);demoSignInTimer=null;if($('demoFloatingSignIn'))$('demoFloatingSignIn').hidden=true;}
-function setMarketingLandingVisible(visible){const landing=$('marketingLanding'),app=document.querySelector('main.app'),status=$('pilotStatus');if(landing)landing.hidden=!visible;if(app)app.hidden=visible;if(status)status.hidden=visible;document.body.classList.toggle('marketing-mode',visible);}
+function setMarketingLandingVisible(visible){if(visible||!pilot.demo)$('demoJazzReply')?.remove();const landing=$('marketingLanding'),app=document.querySelector('main.app'),status=$('pilotStatus');if(landing)landing.hidden=!visible;if(app)app.hidden=visible;if(status)status.hidden=visible;document.body.classList.toggle('marketing-mode',visible);}
 function showMarketingLanding(){clearDemoSignInPrompt();pilot.loaded=false;pilot.demo=false;document.body.classList.remove('is-demo','is-signed-in');setMarketingLandingVisible(true);if($('accountDialog')?.open)$('accountDialog').close();}
 function premiumGate(){if(hasPremiumAccess())return false;if(pilot.demo){requestDemoSignIn();return true;}$('premiumGateDialog').showModal();return true;}
 function closeGoalTracker(){const panel=document.querySelector('.fresh-goal-tracker'),button=$('freshGoalTrackerButton');if(panel)panel.hidden=true;if(button){button.setAttribute('aria-expanded','false');button.classList.remove('is-active');}document.body.classList.remove('scroll-lock','modal-open','no-scroll');document.body.style.overflow='';}
@@ -2575,11 +2574,11 @@ function renderTodayAskGptQuestions(){const host=document.querySelector('[data-a
 async function keepTodayAskGptQuestion(id,button){const item=todayAskGptQuestions.find(entry=>entry.id===id);if(!item||item.kept)return;if(pilot.demo){requestDemoSignIn();return;}const text=`Jazz question: ${item.question}\n\nJazz response:\n${item.response}`,now=iso();button.disabled=true;button.textContent='Saving…';try{pilot.workspaceData.agentNotes.unshift({id:uid(),text,appTitle:'Jazz A.I. Assistant',createdAt:now,updatedAt:now});const saved=await persistWorkspace();if(!saved)throw Error('The question is still temporary. Try Keep again after reconnecting.');item.kept=true;renderAgentNotes();renderTodayAskGptQuestions();}catch(error){button.disabled=false;button.textContent='Keep';notify(error.message||'The question could not be kept.',true);}}
 function deleteTodayAskGptQuestion(id){todayAskGptQuestions=todayAskGptQuestions.filter(item=>item.id!==id);renderTodayAskGptQuestions();}
 async function askGPT(userQuery,{signal,responseStyle=pilot.workspaceData.aiResponseStyle}={}){
+  if (pilot.demo) { return "You are in Demo Mode. Sign in or start your free trial to unlock Jazz's full memory and voice features."; }
   const query=String(userQuery||'').trim();
   if(!query)throw Error('Enter a question for Ask AI.');
   if(query.length>4000)throw Error('Keep your question under 4,000 characters.');
   if(!JAZZ_PRO_MEMORY_ENABLED&&asksForJazzMemory(query))return JAZZ_MEMORY_PREVIEW_MESSAGE;
-  if(pilot.demo)return JAZZ_PREVIEW_MESSAGE;
   const client=await ensureClient();
   const {data:sessionData,error:sessionError}=await client.auth.getSession();
   if(sessionError||!sessionData.session)throw sessionError||Error('Sign in again to use Jazz.');
@@ -2676,6 +2675,7 @@ function resetAskGptAudio(surface){
 async function playAskGptAudio(surface){
   const fallbackAudio=surface?.querySelector('[data-ask-gpt-audio]'),status=surface?.querySelector('[data-ask-gpt-status]'),text=String(surface?._lastAskGpt?.response||'').trim();
   if(!surface||!fallbackAudio||!status||!text)return;
+  if(pilot.demo){status.textContent='';return false;}
   status.textContent='Preparing voice response…';
   try{
     const client=await ensureClient(),{data,error}=await client.auth.getSession();
@@ -2729,11 +2729,28 @@ function setDashboardJazzMicState(state='idle'){
   button.setAttribute('aria-disabled',String(button.disabled));
   button.setAttribute('aria-label',state==='recording'?'Recording with Jazz':state==='thinking'?'Jazz is processing':state==='speaking'?'Jazz is speaking':'Speak to Jazz');
 }
+function showDemoJazzReply(input,message){
+  const bar=input.closest('.jazz-command-bar');
+  if(!bar){notify(message);return;}
+  let reply=$('demoJazzReply');
+  if(!reply){
+    reply=document.createElement('p');
+    reply.id='demoJazzReply';
+    reply.className='pilot-notice';
+    reply.setAttribute('role','status');
+    bar.after(reply);
+  }
+  reply.textContent=message;
+}
 async function submitDashboardJazzQuery(value){
   const input=$('jazzCommandInput'),surface=$('agentNotesAskGptDetails');
   const query=String(value??input?.value??'').trim();
   if(!input||!query)return input?.focus();
-  if(pilot.demo||!pilot.user){requestDemoSignIn();return;}
+  if(pilot.demo){
+    showDemoJazzReply(input,await askGPT(query));
+    return;
+  }
+  if(!pilot.user){requestDemoSignIn();return;}
   if(!surface){notify('Jazz is temporarily unavailable.',true);return;}
   const status=surface.querySelector('[data-ask-gpt-status]'),responsePanel=surface.querySelector('[data-ask-gpt-response-panel]'),responseText=surface.querySelector('[data-ask-gpt-response]');
   if(!status||!responsePanel||!responseText)return notify('Jazz is temporarily unavailable.',true);
@@ -2750,7 +2767,11 @@ async function captureDashboardJazzQuestion(){
   console.log('Mic clicked');
   const button=$('jazzCommandMic'),input=$('jazzCommandInput');
   if(!button||!input)return;
-  if(pilot.demo||!pilot.user){requestDemoSignIn();return;}
+  if(pilot.demo){
+    showDemoJazzReply(input,await askGPT(input.value));
+    return;
+  }
+  if(!pilot.user){requestDemoSignIn();return;}
   const now=Date.now();if(button.disabled||dashboardJazzMicLock||activeAskGptController||activeAskGptSurface?._askGptAudioController||activeAskGptSurface?._askGptAudio&&!activeAskGptSurface._askGptAudio.paused||window.speechSynthesis?.speaking)return;if(now-dashboardJazzMicLastClick<500)return;dashboardJazzMicLastClick=now;
   if(activeVoiceCapture){stopVoiceInput();setDashboardJazzMicState('idle');return;}
   const pause=Number(pilot.workspaceData.aiSilenceSeconds)||5;
@@ -2844,8 +2865,8 @@ function loadDemoWorkspace(){
     console.error('Demo entry failed:',e);
     pilot.demo=false;pilot.loaded=false;pilot.saving=false;pilot.saveAgain=false;
     const message='The demo could not open. Please refresh and try again.';
+    showMarketingLanding();
     notify(message,true);reportError('Demo entry failed',e);
-    showAuthView('signin');
   }
 }
 function removeSignedInDemoData(data){
@@ -3376,7 +3397,10 @@ function bindAuthenticationControls(){
 }
 function installDemoWriteGuard(){
   const insideAuth=target=>Boolean(target.closest?.('#accountDialog'));
-  document.addEventListener('submit',event=>{if(!pilot.demo||insideAuth(event.target))return;event.preventDefault();event.stopImmediatePropagation();requestDemoSignIn();},true);
+  document.addEventListener('submit',event=>{
+    if(!pilot.demo||insideAuth(event.target)||event.target.id==='agentNotesAskGptForm')return;
+    event.preventDefault();event.stopImmediatePropagation();requestDemoSignIn();
+  },true);
   document.addEventListener('click',event=>{
     if(!pilot.demo||insideAuth(event.target))return;
     const control=event.target.closest('button,a,input[type="button"],input[type="submit"]');if(!control)return;
