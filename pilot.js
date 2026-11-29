@@ -3653,11 +3653,18 @@ renderContactRibbon();renderDash();renderTripIncentives();
 $('accountState').textContent='Sign in to save your Agent Rise workspace.';
 showMarketingLanding();
 if(config.supabaseUrl&&config.supabaseAnonKey){
+  const restoreSignedOutView=()=>{
+    if(!pilot.loaded&&!pilot.demo&&!$('accountDialog')?.open)showMarketingLanding();
+  };
   ensureClient().then(async db=>{
     const {data,error}=await db.auth.getSession();
     if(error)throw error;
     if(data.session&&!pilot.demo)await loadAccount(data.session.user);
-  }).catch(error=>console.warn('Account session could not be restored.',error));
+    else if(!data.session)restoreSignedOutView();
+  }).catch(error=>{
+    console.warn('Account session could not be restored.',error);
+    restoreSignedOutView();
+  });
 }
 
 // TODO: Exit Bonus Popup — see /docs/exit-popup-spec.md
