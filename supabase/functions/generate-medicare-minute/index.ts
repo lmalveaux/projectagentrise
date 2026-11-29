@@ -79,8 +79,10 @@ Deno.serve(async (request) => {
     const entitlement = entitlementResult.data;
     const periodActive = !entitlement?.current_period_end || Date.parse(entitlement.current_period_end) > Date.now();
     const paidTier = ["pro", "pro-plus", "agency", "owner"].includes(entitlement?.tier ?? "");
-    const allowed = Boolean(adminResult.data || (entitlement?.status === "active" && paidTier && periodActive));
-    if (!allowed) return json({ error: "Voice generation requires an active Pro subscription." }, 403);
+    const activeTrial = Boolean(entitlement?.current_period_end && periodActive &&
+      (entitlement.status === "trialing" || (entitlement.tier === "trial" && entitlement.status === "active")));
+    const allowed = Boolean(adminResult.data || activeTrial || (entitlement?.status === "active" && paidTier && periodActive));
+    if (!allowed) return json({ error: "Voice generation requires an active Pro subscription or free trial." }, 403);
 
     const body = await request.json();
     const script = plainSpeechText(body?.text ?? body?.script ?? "");

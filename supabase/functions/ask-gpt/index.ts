@@ -62,7 +62,9 @@ Deno.serve(async (request) => {
     const paidTier = ["pro", "pro-plus", "agency", "owner"].includes(entitlement?.tier ?? "");
     const hasActivePlan = entitlement?.status === "active" && paidTier &&
       (hasUnexpiredEnd || (!periodEnd && !isFoundingSubscription));
-    const hasActiveTrial = entitlement?.status === "trialing" && hasUnexpiredEnd;
+    const hasActiveTrial = hasUnexpiredEnd &&
+      (entitlement?.status === "trialing" ||
+        (entitlement?.tier === "trial" && entitlement.status === "active"));
     const hasProAccess = !entitlementResult.error && (hasActivePlan || hasActiveTrial);
 
     const body = await request.json().catch(() => ({}));
