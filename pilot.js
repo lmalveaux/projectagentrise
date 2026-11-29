@@ -2574,7 +2574,7 @@ function renderTodayAskGptQuestions(){const host=document.querySelector('[data-a
 async function keepTodayAskGptQuestion(id,button){const item=todayAskGptQuestions.find(entry=>entry.id===id);if(!item||item.kept)return;if(pilot.demo){requestDemoSignIn();return;}const text=`Jazz question: ${item.question}\n\nJazz response:\n${item.response}`,now=iso();button.disabled=true;button.textContent='Saving…';try{pilot.workspaceData.agentNotes.unshift({id:uid(),text,appTitle:'Jazz A.I. Assistant',createdAt:now,updatedAt:now});const saved=await persistWorkspace();if(!saved)throw Error('The question is still temporary. Try Keep again after reconnecting.');item.kept=true;renderAgentNotes();renderTodayAskGptQuestions();}catch(error){button.disabled=false;button.textContent='Keep';notify(error.message||'The question could not be kept.',true);}}
 function deleteTodayAskGptQuestion(id){todayAskGptQuestions=todayAskGptQuestions.filter(item=>item.id!==id);renderTodayAskGptQuestions();}
 async function askGPT(userQuery,{signal,responseStyle=pilot.workspaceData.aiResponseStyle}={}){
-  if (pilot.demo) { return "You can absolutely use this and other exciting features in Pilot mode. Sign in to learn more."; }
+  if (pilot.demo) { return "Thank you for trying the demo. Jazz A.I. voice is available when you sign in."; }
   const query=String(userQuery||'').trim();
   if(!query)throw Error('Enter a question for Ask AI.');
   if(query.length>4000)throw Error('Keep your question under 4,000 characters.');
