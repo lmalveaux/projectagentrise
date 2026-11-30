@@ -2701,5 +2701,125 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   display:none!important;
 }
 
+/* Sky View glass for the Agent Notes Jazz tab. */
+body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden])) {
+  background: transparent !important;
+  color: #F5F1EA !important;
+}
 
+body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden]))::backdrop {
+  background: rgba(12, 18, 28, .58);
+}
 
+body[data-theme^="sky-view"] #agentNotesAskGptDetails {
+  --jazz-notes-ink: #F5F1EA;
+  --jazz-notes-line: rgba(245, 241, 234, .26);
+  background: rgba(40, 45, 55, .4);
+  border: 1px solid var(--jazz-notes-line);
+  border-radius: 12px;
+  color: var(--jazz-notes-ink);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails :is(.ask-ai-body, .ask-ai-how-to, .ask-ai-response) {
+  border-color: var(--jazz-notes-line);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .pilot-muted {
+  color: var(--jazz-notes-ink) !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptQuery {
+  padding: 8px 10px;
+  border: 1px solid var(--jazz-notes-line) !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--jazz-notes-ink) !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptQuery::placeholder {
+  color: rgba(245, 241, 234, .78);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptQuery:focus-visible {
+  outline: 2px solid var(--jazz-notes-ink);
+  outline-offset: 2px;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save {
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  justify-self: end;
+  border: 1px solid var(--jazz-notes-line) !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--jazz-notes-ink) !important;
+  font-size: .72rem;
+  box-shadow: none !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save:is(:hover, :focus-visible, .is-saved) {
+  border-color: rgba(245, 241, 234, .62) !important;
+  background: rgba(245, 241, 234, .1) !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions button {
+  border-radius: 8px;
+  background: rgba(45, 90, 150, .44) !important;
+  max-width: 100%;
+  white-space: normal;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions button:is(:hover, :focus-visible) {
+  background: rgba(45, 90, 150, .58) !important;
+  border-color: rgba(245, 241, 234, .68);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails :is(.ask-ai-settings-panel, .ask-ai-today) {
+  border: 1px solid var(--jazz-notes-line);
+  border-radius: 8px;
+  background: rgba(12, 18, 28, .24);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-settings-panel {
+  background: rgba(40, 45, 55, .92);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-volume {
+  color: var(--jazz-notes-ink);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-volume-slider {
+  accent-color: var(--jazz-notes-ink);
+  background: transparent !important;
+  border: 0 !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-today {
+  padding: 10px 12px;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item {
+  align-items: flex-start;
+  border-color: var(--jazz-notes-line);
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item > details {
+  padding-block: 7px;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item button {
+  color: var(--jazz-notes-ink);
+  opacity: .8;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item button:is(:hover, :focus-visible) {
+  opacity: 1;
+}
