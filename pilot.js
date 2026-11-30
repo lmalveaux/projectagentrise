@@ -2683,7 +2683,7 @@ async function askGPT(userQuery,{signal,responseStyle=pilot.workspaceData.aiResp
   const abortFromCaller=()=>requestController.abort(signal?.reason);
   if(signal?.aborted)abortFromCaller();
   else signal?.addEventListener('abort',abortFromCaller,{once:true});
-  const timeoutId=setTimeout(()=>{timedOut=true;requestController.abort();},15000);
+  const timeoutId=setTimeout(()=>{timedOut=true;requestController.abort();},3000);
   console.log('Sending to ask-gpt',query);
   try{
     const requestBody={query};if(includeWorkspaceContext)Object.assign(requestBody,{responseStyle:responseStyle==='brief'?'brief':'contextual',context});
