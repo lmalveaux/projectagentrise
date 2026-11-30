@@ -2303,7 +2303,7 @@ function injectUI(){
   elements.followUpQueue.insertAdjacentHTML('beforebegin','<section id="activityStrip" class="pilot-strip" aria-label="This week activity"></section>');
   (document.querySelector('.jazz-command-bar')||document.querySelector('.topbar'))?.insertAdjacentHTML('afterend','<section id="demoBanner" class="demo-banner" hidden><span>You\'re in demo mode — Sign in to save your work.</span><button class="auth-link" id="demoSignIn" type="button">Sign In</button></section>');
   document.body.insertAdjacentHTML('beforeend','<button id="demoFloatingSignIn" class="demo-floating-signin" type="button" hidden>Sign In to Save</button><footer id="pilotStatus" class="pilot-status" role="status"><span id="saveState">Not connected</span><a class="pilot-legal-link" href="/legal">Legal</a><button id="footerAccountAction" class="button button-secondary" type="button">Sign In</button></footer><aside id="rcPanel" class="pilot-rc" hidden><button id="hideRc" type="button" class="button button-secondary">Collapse phone</button><p id="rcStatus">RingCentral phone</p><div id="rcHost"></div></aside>');
-  const jazzField=document.querySelector('.jazz-command-field');if(jazzField&&!$('jazzResponseStyle'))jazzField.insertAdjacentHTML('afterend','<span class="jazz-inline-controls"><label class="jazz-context-toggle" for="jazzResponseStyle"><span>Context</span><input id="jazzResponseStyle" data-ask-gpt-style-toggle type="checkbox" role="switch" aria-label="Use contextual responses"><span class="jazz-context-track" aria-hidden="true"><span></span></span></label><button class="jazz-stop-button" id="jazzStopButton" data-ask-gpt-stop="dashboard" type="button" disabled aria-label="Stop Jazz response" title="Stop"><span aria-hidden="true">■</span></button></span>');
+  const jazzField=document.querySelector('.jazz-command-field');if(jazzField&&!$('jazzResponseStyle'))jazzField.insertAdjacentHTML('afterend',jazzInlineControlsMarkup('jazzResponseStyle','jazzStopButton'));
   const jazzBar=document.querySelector('.jazz-command-bar'),quickQuestions=$('jazzQuickQuestions');
   if(jazzBar&&quickQuestions){
     quickQuestions.replaceChildren();
@@ -2637,7 +2637,7 @@ function asksForJazzMemory(query,allowWorkspaceContext=false){
 function renderAskGptResponseStyle(){const style=pilot.workspaceData.aiResponseStyle==='brief'?'brief':'contextual';document.querySelectorAll('[data-ask-gpt-style]').forEach(select=>{select.value=style;});document.querySelectorAll('[data-ask-gpt-style-toggle]').forEach(toggle=>{const active=style==='contextual';toggle.checked=active;toggle.closest('.jazz-context-toggle')?.classList.toggle('is-active',active);});}
 async function saveAskGptResponseStyle(event){const style=event.target.matches('[type="checkbox"]')?(event.target.checked?'contextual':'brief'):(event.target.value==='brief'?'brief':'contextual');pilot.workspaceData.aiResponseStyle=style;renderAskGptResponseStyle();await persistWorkspace();}
 function beginAskGptRequest(surface){if(activeAskGptController||surface?._askGptAudio||surface?._askGptAudioController||window.speechSynthesis?.speaking){activeAskGptSurface=surface;stopAskGptInteraction({silent:true});}const controller=new AbortController();activeAskGptController=controller;activeAskGptSurface=surface;return controller;}
-function confirmAskGptStop(button){if(!button)return;button.hidden=false;button.disabled=false;button.classList.add('is-stopped');clearTimeout(button._stopConfirmTimer);button._stopConfirmTimer=setTimeout(()=>{button.classList.remove('is-stopped');if(button.dataset.askGptStop==='dashboard')button.disabled=true;else button.hidden=true;},850);}
+function confirmAskGptStop(button){if(!button)return;button.hidden=false;button.disabled=false;button.classList.add('is-stopped');clearTimeout(button._stopConfirmTimer);button._stopConfirmTimer=setTimeout(()=>{button.classList.remove('is-stopped');button.disabled=!button.classList.contains('is-active');},850);}
 function stopAskGptInteraction({silent=false,triggerButton=null}={}){const surface=activeAskGptSurface||$('agentNotesAskGptDetails');activeAskGptController?.abort();activeAskGptController=null;if(surface?._askGptAudioController)surface._askGptAudioController.abort();resetAskGptAudio(surface);window.speechSynthesis?.cancel();setJazzAvatarSpeaking(false);setAskGptState(surface,'idle');if(!silent)confirmAskGptStop(triggerButton);const status=surface?.querySelector('[data-ask-gpt-status]');if(status&&!silent)status.textContent='Stopped.';const form=surface?.querySelector('form');if(form)delete form.dataset.submitting;const dashboardInput=$('jazzCommandInput');if(dashboardInput){dashboardInput.disabled=false;dashboardInput.placeholder='Ask or tell Jazz';}setDashboardJazzMicState('idle');activeAskGptSurface=null;}
 function addTodayAskGptQuestion(question,response){todayAskGptQuestions=todayAskGptQuestions.filter(item=>item.date===todayIsoDate());todayAskGptQuestions.unshift({id:uid(),question,response,date:todayIsoDate(),createdAt:iso(),kept:false});renderTodayAskGptQuestions();}
 function renderTodayAskGptQuestions(){
@@ -2707,7 +2707,7 @@ function setAskGptState(surface,state){
   if(state==='thinking'||state==='speaking')setDashboardJazzMicState(state);
   else if(state==='idle'&&!activeVoiceCapture)setDashboardJazzMicState('idle');
   const canStop=state==='thinking'||state==='speaking';
-  document.querySelectorAll('[data-ask-gpt-stop]').forEach(button=>{button.classList.toggle('is-active',canStop);button.classList.remove('is-stopped');if(button.dataset.askGptStop==='dashboard'){button.hidden=false;button.disabled=!canStop;}else button.hidden=!canStop;});
+  document.querySelectorAll('[data-ask-gpt-stop]').forEach(button=>{button.classList.toggle('is-active',canStop);button.classList.remove('is-stopped');clearTimeout(button._stopConfirmTimer);button.disabled=!canStop;});
   const light=surface.querySelector('[data-ask-gpt-status-light]');
   if(light){light.dataset.state=state;light.setAttribute('aria-label',state==='listening'?'Microphone is listening':state==='thinking'?'A.I. Assistant is thinking':state==='speaking'?'A.I. Assistant is speaking':'A.I. Assistant is ready');}
 }
@@ -2723,9 +2723,15 @@ async function submitAskGPT(event){
   const query=input.value.trim();
   if(!query){input.focus();status.textContent='Enter a question first.';return;}
   const controller=beginAskGptRequest(surface);form.dataset.submitting='true';setAskGptState(surface,'thinking');status.textContent='Thinking…';
-  try{const response=await askGPT(query,{signal:controller.signal});if(controller.signal.aborted)return;surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);await playAskGptAudio(surface);}
-  catch(error){status.textContent=askGptWasCancelled(error)?'Stopped.':error.message||'Ask AI is temporarily unavailable.';}
-  finally{if(activeAskGptController===controller){activeAskGptController=null;activeAskGptSurface=null;}delete form.dataset.submitting;if(surface.dataset.aiState!=='speaking')setAskGptState(surface,'idle');}
+  try{const response=await askGPT(query,{signal:controller.signal});if(controller.signal.aborted)return;surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);await playAskGptAudio(surface,controller.signal);}
+  catch(error){if(!controller.signal.aborted)status.textContent=askGptWasCancelled(error)?'Stopped.':error.message||'Ask AI is temporarily unavailable.';}
+  finally{
+    if(!controller.signal.aborted){
+      if(activeAskGptController===controller){activeAskGptController=null;activeAskGptSurface=null;}
+      delete form.dataset.submitting;
+      if(surface.dataset.aiState!=='speaking')setAskGptState(surface,'idle');
+    }
+  }
 }
 function playBrowserSpeechFallback(surface,text){
   if(!surface||!String(text||'').trim()||!('speechSynthesis' in window))return false;
@@ -2738,10 +2744,14 @@ function playBrowserSpeechFallback(surface,text){
   window.speechSynthesis.speak(utterance);
   return true;
 }
+function jazzInlineControlsMarkup(styleId,stopId){
+  const contextual=pilot.workspaceData.aiResponseStyle!=='brief';
+  return `<span class="jazz-inline-controls"><label class="jazz-context-toggle${contextual?' is-active':''}" for="${styleId}"><span>Context</span><input id="${styleId}" data-ask-gpt-style-toggle type="checkbox" role="switch" ${contextual?'checked':''} aria-label="Use contextual responses"><span class="jazz-context-track" aria-hidden="true"><span></span></span></label><button class="jazz-stop-button" id="${stopId}" data-ask-gpt-stop type="button" disabled aria-label="Stop Jazz response" title="Stop"><span aria-hidden="true">■</span></button></span>`;
+}
 function agentNotesAskGptMarkup(){
   const prefix='agentNotes';
   const pause=Number(pilot.workspaceData.aiSilenceSeconds)||5;
-  return `<details class="ask-ai-surface ask-ai-compact" id="${prefix}AskGptDetails" data-ai-state="idle"><summary><img class="ask-ai-icon jazz-avatar-inline" data-jazz-avatar src="assets/images/jazz-avatar-static.png" data-static-src="assets/images/jazz-avatar-static.png" data-animated-src="assets/images/jazz-avatar.gif" alt="Jazz A.I. Assistant" width="32" height="32"><span class="jazz-agent-name"><strong>Jazz</strong><small>A.I. ASSISTANT</small></span><span class="ask-ai-status-light" data-ask-gpt-status-light data-state="idle" role="status" aria-label="A.I. Assistant is ready"></span><button class="ask-ai-summary-stop" id="${prefix}AskGptStop" data-ask-gpt-stop type="button" hidden aria-label="Stop Jazz response" title="Stop">■</button></summary><div class="ask-ai-body"><div class="ask-ai-how-to"><strong>Try asking…</strong><div class="jazz-quick-questions" id="${prefix}AskGptStarters" data-agent-notes-starters aria-label="Starter questions">${JAZZ_STARTER_QUESTIONS.map(question=>`<button type="button" data-ask-gpt-question="${html(question)}">${html(question)}</button>`).join('')}</div></div><div class="ask-ai-panel-tools"><div class="ask-ai-settings-control"><button class="ask-ai-settings-toggle" data-ask-gpt-settings type="button" aria-expanded="false" aria-label="Voice response settings">⚙</button><div class="ask-ai-settings-panel" data-ask-gpt-settings-panel hidden><label class="ask-ai-pause">Respond after<select data-ask-gpt-pause aria-label="Seconds of silence before the A.I. Assistant responds">${[3,5,8,10].map(seconds=>`<option value="${seconds}" ${pause===seconds?'selected':''}>${seconds}s</option>`).join('')}</select><span>of silence</span></label></div></div><button class="ask-ai-close" data-ask-gpt-close type="button" aria-label="Close A.I. Assistant">×</button></div><form id="${prefix}AskGptForm"><div class="ask-ai-input-row"><label class="ask-ai-input-line" for="${prefix}AskGptQuery"><span>Ask a question</span><input id="${prefix}AskGptQuery" data-ask-gpt-query type="text" maxlength="4000" autocomplete="off" placeholder="Type a question and press Enter"></label><button class="button button-secondary ask-ai-mic" id="${prefix}AskGptMic" data-ask-gpt-mic type="button" aria-pressed="false" aria-label="Speak your question">🎙</button><button class="button ask-ai-save" id="${prefix}AskGptSave" data-ask-gpt-save type="button">Save to Notes</button></div><div class="ask-ai-status pilot-muted" data-ask-gpt-status role="status" aria-live="polite">Ready for your question.</div></form><section class="ask-ai-response" data-ask-gpt-response-panel hidden><p data-ask-gpt-response></p><audio data-ask-gpt-audio preload="none" hidden></audio></section><section class="ask-ai-today"><h4>Today’s Questions</h4><p class="pilot-muted" data-ask-gpt-today-note></p><div data-ask-gpt-today><p class="pilot-muted">No questions yet today.</p></div></section></div></details>`;
+  return `<details class="ask-ai-surface ask-ai-compact" id="${prefix}AskGptDetails" data-ai-state="idle"><summary><img class="ask-ai-icon jazz-avatar-inline" data-jazz-avatar src="assets/images/jazz-avatar-static.png" data-static-src="assets/images/jazz-avatar-static.png" data-animated-src="assets/images/jazz-avatar.gif" alt="Jazz A.I. Assistant" width="32" height="32"><span class="jazz-agent-name"><strong>Jazz</strong><small>A.I. ASSISTANT</small></span><span class="ask-ai-status-light" data-ask-gpt-status-light data-state="idle" role="status" aria-label="A.I. Assistant is ready"></span></summary><div class="ask-ai-body"><div class="ask-ai-how-to"><strong>Try asking…</strong><div class="jazz-quick-questions" id="${prefix}AskGptStarters" data-agent-notes-starters aria-label="Starter questions">${JAZZ_STARTER_QUESTIONS.map(question=>`<button type="button" data-ask-gpt-question="${html(question)}">${html(question)}</button>`).join('')}</div></div><div class="ask-ai-panel-tools"><div class="ask-ai-settings-control"><button class="ask-ai-settings-toggle" data-ask-gpt-settings type="button" aria-expanded="false" aria-label="Voice response settings">⚙</button><div class="ask-ai-settings-panel" data-ask-gpt-settings-panel hidden><label class="ask-ai-pause">Respond after<select data-ask-gpt-pause aria-label="Seconds of silence before the A.I. Assistant responds">${[3,5,8,10].map(seconds=>`<option value="${seconds}" ${pause===seconds?'selected':''}>${seconds}s</option>`).join('')}</select><span>of silence</span></label></div></div><button class="ask-ai-close" data-ask-gpt-close type="button" aria-label="Close A.I. Assistant">×</button></div><form id="${prefix}AskGptForm"><div class="ask-ai-input-row"><label class="ask-ai-input-line" for="${prefix}AskGptQuery"><span>Ask a question</span><input id="${prefix}AskGptQuery" data-ask-gpt-query type="text" maxlength="4000" autocomplete="off" placeholder="Type a question and press Enter"></label>${jazzInlineControlsMarkup("agentNotesResponseStyle","agentNotesAskGptStop")}<button class="jazz-command-mic ask-ai-mic" id="${prefix}AskGptMic" data-ask-gpt-mic type="button" data-mic-state="idle" aria-pressed="false" aria-label="Speak to Jazz">🎙</button><button class="button ask-ai-save" id="${prefix}AskGptSave" data-ask-gpt-save type="button">Save to Notes</button></div><div class="ask-ai-status pilot-muted" data-ask-gpt-status role="status" aria-live="polite">Ready for your question.</div></form><section class="ask-ai-response" data-ask-gpt-response-panel hidden><p data-ask-gpt-response></p><audio data-ask-gpt-audio preload="none" hidden></audio></section><section class="ask-ai-today"><h4>Today’s Questions</h4><p class="pilot-muted" data-ask-gpt-today-note></p><div data-ask-gpt-today><p class="pilot-muted">No questions yet today.</p></div></section></div></details>`;
 }
 async function saveAskGptPause(event){
   const seconds=Number(event.target.value);
@@ -2754,28 +2764,31 @@ function resetAskGptAudio(surface){
   if(!surface)return;
   const fallbackAudio=surface.querySelector('[data-ask-gpt-audio]');
   if(surface._askGptAudioController){surface._askGptAudioController.abort();surface._askGptAudioController=null;}
-  if(surface._askGptAudio){surface._askGptAudio.pause();surface._askGptAudio.removeAttribute('src');surface._askGptAudio.load();surface._askGptAudio=null;}
-  if(fallbackAudio){fallbackAudio.pause();fallbackAudio.removeAttribute('src');fallbackAudio.removeAttribute('controls');fallbackAudio.load();fallbackAudio.hidden=true;}
+  if(surface._askGptAudio){surface._askGptAudio.onplaying=null;surface._askGptAudio.onended=null;surface._askGptAudio.onerror=null;surface._askGptAudio.pause();surface._askGptAudio.removeAttribute('src');surface._askGptAudio.load();surface._askGptAudio=null;}
+  if(fallbackAudio){fallbackAudio.onplaying=null;fallbackAudio.onpause=null;fallbackAudio.pause();fallbackAudio.removeAttribute('src');fallbackAudio.removeAttribute('controls');fallbackAudio.load();fallbackAudio.hidden=true;}
   if(surface._askGptAudioUrl)URL.revokeObjectURL(surface._askGptAudioUrl);
   surface._askGptAudioUrl='';surface._askGptAudioResponse='';
 }
-async function playAskGptAudio(surface){
+async function playAskGptAudio(surface,signal){
   const fallbackAudio=surface?.querySelector('[data-ask-gpt-audio]'),status=surface?.querySelector('[data-ask-gpt-status]'),text=String(surface?._lastAskGpt?.response||'').trim();
   if(!surface||!fallbackAudio||!status||!text)return;
   if(pilot.demo){status.textContent='';return false;}
   status.textContent='Preparing voice response…';
+  const audioController=new AbortController();surface._askGptAudioController=audioController;
   try{
     const client=await ensureClient(),{data,error}=await client.auth.getSession();
+    signal.throwIfAborted();
     if(error||!data.session)throw error||Error('Sign in again to play audio.');
     const audioEndpoint=`${String(config.supabaseUrl).replace(/\/$/,'')}/functions/v1/generate-medicare-minute`;
     console.log('[Agent Rise AI voice] Fetch starting:',{endpoint:audioEndpoint,text,characterCount:text.length,publish:false});
-    let response;const audioController=new AbortController();surface._askGptAudioController=audioController;
+    let response;
     try{
       response=await fetch(audioEndpoint,{method:'POST',headers:{Authorization:`Bearer ${data.session.access_token}`,apikey:config.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({text,script:text,publish:false}),signal:audioController.signal});
       console.log('[Agent Rise AI voice] Fetch completed:',{ok:response.ok,status:response.status,statusText:response.statusText,contentType:response.headers.get('content-type')});
     }catch(fetchError){console.error('[Agent Rise AI voice] Fetch threw an error:',fetchError);throw fetchError;}
     if(!response.ok){const errorText=await response.text();console.error('[Agent Rise AI voice] generate-medicare-minute rejected the request:',{status:response.status,statusText:response.statusText,errorText});let message=`Audio request failed (${response.status}).`;try{message=JSON.parse(errorText).error||message;}catch{if(errorText)message=`${message} ${errorText.slice(0,300)}`;}throw Error(message);}
     const blob=await response.blob();
+    signal.throwIfAborted();
     if(!blob.size)throw Error('Voice generation returned an empty audio file.');
     console.log('[Agent Rise AI voice] Audio blob received:',{type:blob.type,size:blob.size});
     resetAskGptAudio(surface);surface._askGptAudioUrl=URL.createObjectURL(blob);surface._askGptAudioResponse=text;
@@ -2784,8 +2797,8 @@ async function playAskGptAudio(surface){
     audio.onended=()=>{setAskGptState(surface,'idle');setDashboardJazzMicState('idle');status.textContent='Response complete.';};
     audio.onerror=()=>{console.error('[Agent Rise AI voice] Audio object playback failed.',audio.error);setAskGptState(surface,'idle');setDashboardJazzMicState('idle');status.textContent='Audio playback is unavailable right now.';};
     setAskGptState(surface,'speaking');status.textContent='Speaking…';await audio.play();return true;
-  }catch(error){if(askGptWasCancelled(error)){setAskGptState(surface,'idle');status.textContent='Stopped.';return false;}console.error('[Agent Rise AI voice] Playback pipeline failed:',error);setAskGptState(surface,'idle');if(surface._askGptAudioUrl){fallbackAudio.src=surface._askGptAudioUrl;fallbackAudio.hidden=false;fallbackAudio.setAttribute('controls','');}status.textContent=error.name==='NotAllowedError'?'Audio is ready. Tap play to hear the response.':error.message||'Audio playback is unavailable right now.';return false;}
-  finally{surface._askGptAudioController=null;}
+  }catch(error){if(signal.aborted||askGptWasCancelled(error))return false;console.error('[Agent Rise AI voice] Playback pipeline failed:',error);setAskGptState(surface,'idle');if(surface._askGptAudioUrl){fallbackAudio.src=surface._askGptAudioUrl;fallbackAudio.hidden=false;fallbackAudio.setAttribute('controls','');fallbackAudio.onplaying=()=>{setAskGptState(surface,'speaking');status.textContent='Speaking…';};fallbackAudio.onpause=()=>{setAskGptState(surface,'idle');status.textContent=fallbackAudio.ended?'Response complete.':'Paused.';};}status.textContent=error.name==='NotAllowedError'?'Audio is ready. Tap play to hear the response.':error.message||'Audio playback is unavailable right now.';return false;}
+  finally{if(surface._askGptAudioController===audioController)surface._askGptAudioController=null;}
 }
 async function saveAskGptToNotes(button){
   const surface=button.closest('.ask-ai-surface'),status=surface?.querySelector('[data-ask-gpt-status]'),entry=surface?._lastAskGpt;
@@ -2802,19 +2815,27 @@ async function saveAskGptToNotes(button){
 async function captureAskGptQuestion(button){
   console.log('Mic clicked');
   const surface=button.closest('.ask-ai-surface'),form=surface?.querySelector('form'),input=surface?.querySelector('[data-ask-gpt-query]'),status=surface?.querySelector('[data-ask-gpt-status]'),pause=Number(surface?.querySelector('[data-ask-gpt-pause]')?.value)||5;
-  if(!form||!input||!status)return;
+  if(!form||!input||!status||button.disabled)return;
+  if(pilot.demo){
+    const response=await askGPT(input.value);
+    surface.querySelector('[data-ask-gpt-response]').textContent=response;
+    surface.querySelector('[data-ask-gpt-response-panel]').hidden=false;
+    return;
+  }
   if(activeVoiceCapture){stopVoiceInput();return;}
-  setAskGptState(surface,'listening');button.setAttribute('aria-pressed','true');button.textContent='■';status.textContent='Listening…';
+  setAskGptState(surface,'listening');button.dataset.micState='recording';button.setAttribute('aria-label','Recording with Jazz');button.setAttribute('aria-pressed','true');button.textContent='■';status.textContent='Listening…';
   try{const transcript=await captureVoiceInput({silenceMs:pause*1000,onTranscript:value=>{if(value){input.value=value;status.textContent=`Listening… responding after ${pause} seconds of silence.`;}}});if(transcript){input.value=transcript;setAskGptState(surface,'thinking');status.textContent='Thinking…';form.requestSubmit();}else status.textContent='No speech was captured.';}
   catch(error){status.textContent=error.message||'Speech-to-text is unavailable right now.';}
-  finally{button.setAttribute('aria-pressed','false');button.textContent='🎙';if(surface.dataset.aiState!=='thinking')setAskGptState(surface,'idle');}
+  finally{button.setAttribute('aria-pressed','false');button.textContent='🎙';if(surface.dataset.aiState==='listening')setAskGptState(surface,'idle');}
 }
 function setDashboardJazzMicState(state='idle'){
-  const button=$('jazzCommandMic');if(!button)return;
-  button.dataset.micState=state;
-  button.disabled=state==='thinking'||state==='speaking';
-  button.setAttribute('aria-disabled',String(button.disabled));
-  button.setAttribute('aria-label',state==='recording'?'Recording with Jazz':state==='thinking'?'Jazz is processing':state==='speaking'?'Jazz is speaking':'Speak to Jazz');
+  document.querySelectorAll('#jazzCommandMic,[data-ask-gpt-mic]').forEach(button=>{
+    if(state==='recording'&&button.id!=='jazzCommandMic')return;
+    button.dataset.micState=state;
+    button.disabled=state==='thinking'||state==='speaking';
+    button.setAttribute('aria-disabled',String(button.disabled));
+    button.setAttribute('aria-label',state==='recording'?'Recording with Jazz':state==='thinking'?'Jazz is processing':state==='speaking'?'Jazz is speaking':'Speak to Jazz');
+  });
 }
 function showDemoJazzReply(input,message){
   const bar=input.closest('.jazz-command-bar');
@@ -2846,9 +2867,15 @@ async function submitDashboardJazzQuery(value){
   try{
     const response=await askGPT(query,{signal:controller.signal});
     if(controller.signal.aborted)return;
-    surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);input.placeholder='Jazz is speaking…';await playAskGptAudio(surface);
-  }catch(error){setAskGptState(surface,'idle');if(!askGptWasCancelled(error))notify(error.message||'Jazz is temporarily unavailable.',true);else status.textContent='Stopped.';}
-  finally{if(activeAskGptController===controller){activeAskGptController=null;activeAskGptSurface=null;}const stillSpeaking=Boolean(surface._askGptAudio&&!surface._askGptAudio.paused&&!surface._askGptAudio.ended)||Boolean(window.speechSynthesis?.speaking);setDashboardJazzMicState(stillSpeaking?'speaking':'idle');input.disabled=false;input.placeholder=stillSpeaking?'Jazz is speaking…':'Ask or tell Jazz';if(!stillSpeaking)input.focus();}
+    surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);input.placeholder='Jazz is speaking…';await playAskGptAudio(surface,controller.signal);
+  }catch(error){if(controller.signal.aborted)return;setAskGptState(surface,'idle');if(!askGptWasCancelled(error))notify(error.message||'Jazz is temporarily unavailable.',true);else status.textContent='Stopped.';}
+  finally{
+    if(!controller.signal.aborted){
+      if(activeAskGptController===controller){activeAskGptController=null;activeAskGptSurface=null;}
+      const stillSpeaking=Boolean(surface._askGptAudio&&!surface._askGptAudio.paused&&!surface._askGptAudio.ended)||Boolean(window.speechSynthesis?.speaking);
+      setDashboardJazzMicState(stillSpeaking?'speaking':'idle');input.disabled=false;input.placeholder=stillSpeaking?'Jazz is speaking…':'Ask or tell Jazz';if(!stillSpeaking)input.focus();
+    }
+  }
 }
 async function captureDashboardJazzQuestion(){
   console.log('Mic clicked');
@@ -3618,8 +3645,6 @@ function bindPilot(){
   installDemoWriteGuard();
   initFreshPourMusic();
   setDashboardJazzMicState('idle');
-  const agentAiSurface=$('agentNotesAskGptDetails'),agentAiTools=agentAiSurface?.querySelector('.ask-ai-panel-tools');
-  if(agentAiTools&&!agentAiTools.querySelector('[data-ask-gpt-style]'))agentAiTools.insertAdjacentHTML('afterbegin','<label class="ask-ai-response-style">Response Style<select data-ask-gpt-style><option value="brief">Brief</option><option value="contextual">Contextual</option></select></label>');
   renderAskGptResponseStyle();
   renderTodayAskGptQuestions();
   $('jazzCommandInput').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitDashboardJazzQuery(event.currentTarget.value);}};
