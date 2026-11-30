@@ -1396,6 +1396,19 @@ body[data-theme^="sky-view"] .topbar .date {
       #premiumGateDialog .upgrade-plan-table th small {
         display: block;
       }
+      .marketing-footer .marketing-pricing-link {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .marketing-footer .marketing-pricing-link:hover,
+      .marketing-footer .marketing-pricing-link:focus-visible {
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
@@ -1459,37 +1472,7 @@ body[data-theme^="sky-view"] .topbar .date {
         </div>
       </section>
 
-      <section class="marketing-section marketing-pricing" aria-labelledby="marketingPricingTitle">
-        <div class="marketing-section-inner">
-          <p class="marketing-section-label">Simple plans</p>
-          <h2 id="marketingPricingTitle">Start where you are. Rise from there.</h2>
-          <div class="marketing-pricing-content">
-            <div class="marketing-price-grid">
-              <article class="marketing-price-card is-featured">
-                <h3 class="marketing-plan-name" data-signup-trial-copy="heading">30-Day Free Trial</h3>
-                <p>Pro features, no card required, no automatic charge. If no plan is chosen, the account moves to Limited Access.</p>
-                <button class="marketing-cta marketing-cta-primary" type="button" data-auth-view="signup" data-signup-trial-copy="button">Start 30-Day Free Trial.</button>
-              </article>
-              <article class="marketing-price-card">
-                <h3 class="marketing-plan-name">Founding Member Beta</h3>
-                <p>$463.56 paid once for 12 months of Pro. Available for purchase until Jan 31, 2027. No auto-renewal.</p>
-              </article>
-              <article class="marketing-price-card">
-                <h3 class="marketing-plan-name">Pro Monthly</h3>
-                <p>$78.63/month for full Pro features and saved AI memory. Renews monthly until canceled.</p>
-              </article>
-              <article class="marketing-price-card">
-                <h3 class="marketing-plan-name">Agency Custom</h3>
-                <p><strong>Premium · Custom Pricing</strong></p>
-                <p>Requires a consultation for agency customization.</p>
-                <a class="marketing-cta marketing-cta-secondary" href="mailto:support@agentrisepro.com?subject=Agency%20Custom%20Consultation">Contact Us</a>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <footer class="marketing-footer"><div><strong>Agent Rise Pro</strong><span>© 2026 JEMD Holdings, LLC.</span></div><nav aria-label="Landing page footer"><a href="/legal">Legal</a><a href="mailto:info@jemdholdingsllc.com">Contact</a></nav></footer>
+      <footer class="marketing-footer"><div><strong>Agent Rise Pro</strong><span>© 2026 JEMD Holdings, LLC.</span></div><nav aria-label="Landing page footer"><button class="marketing-pricing-link" type="button" command="show-modal" commandfor="premiumGateDialog" aria-haspopup="dialog">View Plans &amp; Pricing</button><a href="/legal">Legal</a><a href="mailto:info@jemdholdingsllc.com">Contact</a></nav></footer>
     </div>
     <main class="app">
       <div class="topbar ar-header" aria-label="Workspace header">
