@@ -2470,29 +2470,27 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   color: #F5F1EA;
   font: 600 clamp(1.15rem, 2.5vw, 1.65rem)/1.25 var(--arp-heading-font, Georgia, serif);
 }
-.marketing-hero .marketing-founding-offer {
-  box-sizing: border-box;
-  width: min(100%, 31rem);
-  padding: .85rem 1.1rem;
-  border: 1px solid rgba(201, 162, 39, .7);
-  border-radius: 12px;
-  background: rgba(10, 10, 10, .78);
-  backdrop-filter: blur(8px);
+.marketing-landing .marketing-founding-offer {
+  padding: clamp(1.75rem, 5vw, 3.5rem) 1.25rem;
+  text-align: center;
+  background: #123F82;
   color: #F5F1EA;
 }
-.marketing-hero .marketing-founding-offer h3 {
-  margin: 0 0 .3rem;
+.marketing-founding-offer h2 {
+  margin: 0 0 .6rem;
   color: inherit;
-  font: 600 clamp(1.25rem, 2.6vw, 1.75rem)/1.15 var(--arp-heading-font, Georgia, serif);
+  font: 700 clamp(1.7rem, 4vw, 2.6rem)/1.15 var(--arp-heading-font, Georgia, serif);
 }
-.marketing-hero .marketing-founding-offer p {
-  margin: 0;
+.marketing-founding-offer p {
+  max-width: 60ch;
+  margin: 0 auto;
   color: inherit;
-  font-size: .92rem;
-  line-height: 1.5;
+  font-size: clamp(.95rem, 2vw, 1.1rem);
+  line-height: 1.6;
 }
-.marketing-hero .marketing-founding-offer + .marketing-hero-actions {
-  margin-top: .9rem;
+.marketing-founding-beta {
+  color: #A9E9B4;
+  font-weight: 800;
 }
 
 /* Presentation polish: keep Jazz prompts crisp and unobstructed. */
