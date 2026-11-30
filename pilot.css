@@ -1265,6 +1265,23 @@ body[data-theme^="sky-view"] #settingsButton{
   background: rgba(245,241,234,.88);
 }
 .ask-ai-settings-panel[hidden] { display: none; }
+.ask-ai-volume {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: #263b50;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.ask-ai-surface .ask-ai-volume-slider {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  accent-color: #263b50;
+}
 .ask-ai-close {
   display: inline-grid;
   place-items: center;
