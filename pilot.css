@@ -2421,27 +2421,36 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
 }
 .ask-ai-today h4{margin:0 0 3px;font-size:.9rem}
 .ask-ai-today > p{margin:0 0 8px;font-size:.7rem}
+.ask-ai-gpt-star{color:#C9A227}
+.ask-ai-question-log{list-style:none;margin:0;padding:0}
 .ask-ai-question-log-item{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
   padding:7px 0;
-  border-bottom:1px solid rgba(92,64,51,.14);
   font-size:.78rem;
 }
+.ask-ai-question-log-item+.ask-ai-question-log-item{border-top:1px solid rgba(92,64,51,.2)}
 .ask-ai-question-log-item > span{min-width:0;overflow-wrap:anywhere}
 .ask-ai-question-log-item > div{display:flex;flex:0 0 auto;gap:5px}
 .ask-ai-question-log-item button{
-  min-height:30px;
-  padding:3px 8px;
-  border:1px solid rgba(92,64,51,.34);
+  display:inline-grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  min-height:32px;
+  padding:0;
+  border:1px solid transparent;
   border-radius:6px;
   background:transparent;
   color:inherit;
-  font:700 .67rem/1 var(--arp-body-font);
+  font:700 1rem/1 var(--arp-body-font);
   cursor:pointer;
 }
+.ask-ai-question-log-item button svg{width:15px;height:15px}
+.ask-ai-question-log-item button:hover:not(:disabled),
+.ask-ai-question-log-item button:focus-visible{border-color:currentColor}
 .ask-ai-question-log-item button:disabled{cursor:default;opacity:.62}
 
 @media(max-width:600px){
@@ -2454,7 +2463,6 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   .ask-ai-input-line{grid-column:1;grid-row:1}
   .ask-ai-mic{grid-column:2;grid-row:1}
   .ask-ai-input-row .ask-ai-save{grid-column:1 / -1;grid-row:3;width:100%}
-  .ask-ai-question-log-item{align-items:flex-start;flex-direction:column}
 }
 
 /* Presentation polish: keep Jazz prompts crisp and unobstructed. */

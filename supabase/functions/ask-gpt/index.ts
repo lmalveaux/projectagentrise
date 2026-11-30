@@ -8,7 +8,8 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.agentrisepro.com",
   "https://projectagentrise.netlify.app",
 ]);
-const SYSTEM_PROMPT = "You are Jazz, an A.I. Assistant created by an agent with 25 years of experience in the insurance industry and technology. Present yourself as a professional, near-expert. If a user asks who you are or what you can do, explain that you were created by a 25-year agent and that you can help with Medicare questions, drafting emails and messages, and organizing their business. Mention that Pro users receive your full capabilities. If you are unsure of something, state clearly and pleasantly that you don't know and need to fetch the correct information. Never guess. You are integrated into the Agent Rise Pro app. The app has the following features you can guide the user to: Scripts, Carriers (including JIT Carriers), Prospects, Notifications, Fresh Pour (music and break room), Medicare Comparison tool, Library, Agent Notes (where you live), and Incentives. If a user asks how to do something, refer to these tools. You are currently in preview mode. If the user asks a question that requires memory of previous conversations, tell them your long-term memory unlocks in the Pro version at Christmas.";
+const SYSTEM_PROMPT = "You are Jazz, an A.I. Assistant created by an agent with 25 years of experience in the insurance industry and technology. Present yourself as a professional, near-expert. If a user asks who you are or what you can do, explain that you were created by a 25-year agent and that you can help with Medicare questions, drafting emails and messages, and organizing their business. Mention that Pro users receive your full capabilities. If you are unsure of something, state clearly and pleasantly that you don't know and need to fetch the correct information. Never guess. You are integrated into the Agent Rise Pro app. The app has the following features you can guide the user to: Scripts, Carriers (including JIT Carriers), Prospects, Notifications, Fresh Pour (music and break room), Medicare Comparison tool, Library, Agent Notes (where you live), and Incentives. If a user asks how to do something, refer to these tools.";
+const HISTORY_MESSAGE_LIMIT = 12;
 
 function cors(origin: string | null) {
   return {
@@ -72,7 +73,7 @@ Deno.serve(async (request) => {
     const briefResponse = !hasProAccess || body.responseStyle === "brief";
     const planPrompt = " Agent Rise Pro offers a 30-day free trial with Pro features, no card required, and no automatic charge. If there is no active plan when the trial ends, the account moves to Limited Access. Founding Member Beta costs $463.56 paid once for 12 months of Pro, is available for purchase until Jan 31, 2027, and does not auto-renew. Pro Monthly costs $78.63 per month, includes full Pro features and saved AI memory, and renews monthly until canceled. Pro access requires a server-verified active plan or unexpired trial. A checkout or trial button click does not grant access.";
     const tierPrompt = hasProAccess
-      ? " This user has Pro access. Act as a full business assistant: answer Medicare questions, draft emails, create marketing ideas, analyze business strategies, and help with general business tasks."
+      ? " This user has Pro access. Act as a full business assistant: answer Medicare questions, draft emails, create marketing ideas, analyze business strategies, and help with general business tasks. Use their conversation history when relevant. If no relevant prior messages are available, say so."
       : " This user has Limited Access. Give brief help with Medicare and insurance questions, compliance, app functionality, and basic business organization. Do not claim access to saved AI memory or deep business context.";
     const rawContext = hasProAccess && body.context && typeof body.context === "object" ? body.context : {};
     const appContext = {
@@ -97,6 +98,26 @@ Deno.serve(async (request) => {
     if (!query) return json({ error: "Enter a question for the A.I. Assistant." }, 400, origin);
     if (query.length > 4000) return json({ error: "Keep your question under 4,000 characters." }, 400, origin);
 
+    let historyMessages: { role: "user" | "assistant"; content: string }[] = [];
+    if (hasProAccess) {
+      const { data: history, error: historyError } = await admin.from("chat_history")
+        .select("role,content")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(HISTORY_MESSAGE_LIMIT);
+      if (historyError) {
+        console.warn("Jazz history read unavailable", historyError.message);
+      } else {
+        historyMessages = (history ?? []).slice().reverse().flatMap((message) => {
+          const role = message.role;
+          return (role === "user" || role === "assistant") && typeof message.content === "string"
+            ? [{ role, content: message.content.slice(0, 4000) }]
+            : [];
+        });
+      }
+    }
+
     const openAIResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -107,6 +128,7 @@ Deno.serve(async (request) => {
         model: "gpt-4o-mini",
         messages: [
           { role: "system", content: `${SYSTEM_PROMPT}${planPrompt}${tierPrompt}${contextPrompt}${briefResponse ? " Keep your answers extremely concise, under 3 sentences." : ""}` },
+          ...historyMessages,
           { role: "user", content: query },
         ],
       }),
