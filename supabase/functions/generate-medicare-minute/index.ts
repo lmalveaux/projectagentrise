@@ -109,7 +109,7 @@ Deno.serve(async (request) => {
           text: script,
           model_id: ELEVENLABS_MODEL_ID,
           output_format: "mp3_44100_128",
-          voice_settings: { stability: 0.48, similarity_boost: 0.78, style: 0.18, use_speaker_boost: true },
+          voice_settings: { stability: 0.60, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true },
         }),
       },
     );
