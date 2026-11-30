@@ -2465,6 +2465,36 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   .ask-ai-input-row .ask-ai-save{grid-column:1 / -1;grid-row:3;width:100%}
 }
 
+.marketing-hero .marketing-founding-lead {
+  margin: 1.5rem 0 .6rem;
+  color: #F5F1EA;
+  font: 600 clamp(1.15rem, 2.5vw, 1.65rem)/1.25 var(--arp-heading-font, Georgia, serif);
+}
+.marketing-hero .marketing-founding-offer {
+  box-sizing: border-box;
+  width: min(100%, 31rem);
+  padding: .85rem 1.1rem;
+  border: 1px solid rgba(201, 162, 39, .7);
+  border-radius: 12px;
+  background: rgba(10, 10, 10, .78);
+  backdrop-filter: blur(8px);
+  color: #F5F1EA;
+}
+.marketing-hero .marketing-founding-offer h3 {
+  margin: 0 0 .3rem;
+  color: inherit;
+  font: 600 clamp(1.25rem, 2.6vw, 1.75rem)/1.15 var(--arp-heading-font, Georgia, serif);
+}
+.marketing-hero .marketing-founding-offer p {
+  margin: 0;
+  color: inherit;
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.marketing-hero .marketing-founding-offer + .marketing-hero-actions {
+  margin-top: .9rem;
+}
+
 /* Presentation polish: keep Jazz prompts crisp and unobstructed. */
 #jazzQuickQuestions button,
 .ask-ai-how-to .jazz-quick-questions button{
