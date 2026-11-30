@@ -1412,7 +1412,7 @@ body[data-theme^="sky-view"] .topbar .date {
     </style>
   </head>
   <body>
-    <link rel="stylesheet" href="pilot.css?v=founding-member2" />
+    <link rel="stylesheet" href="pilot.css?v=glass-plans1" />
     <div id="marketingLanding" class="marketing-landing" hidden>
       <section class="marketing-hero" aria-labelledby="marketingHeroTitle">
         <div class="marketing-hero-content">
@@ -1474,11 +1474,64 @@ body[data-theme^="sky-view"] .topbar .date {
       </section>
 
       <section class="marketing-founding-offer" aria-labelledby="marketingFoundingTitle">
-        <h2 id="marketingFoundingTitle">Be a Founding Member.</h2>
+        <h2 id="marketingFoundingTitle">
+          <svg class="marketing-founding-quill" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+            <path d="M7 29C8 16 17 7 31 4c-2 12-8 22-20 24Z" fill="#DE8B58" stroke="#713B2A" stroke-width="1.25" stroke-linejoin="round"/>
+            <path d="M5 33 24 13M13 24l8-1m-4-5 1-5m3 5 5-1" fill="none" stroke="#713B2A" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Be a Founding Member.</span>
+        </h2>
         <p>Try ARP-<span class="marketing-founding-beta">Beta</span> free for 30 days. Sign up for an annual subscription by Dec 31st and save 50% off Year 1.</p>
       </section>
-      <footer class="marketing-footer"><div><strong>Agent Rise Pro</strong><span>© 2026 JEMD Holdings, LLC.</span></div><nav aria-label="Landing page footer"><button class="marketing-pricing-link" type="button" command="show-modal" commandfor="premiumGateDialog" aria-haspopup="dialog">View Plans &amp; Pricing</button><a href="/legal">Legal</a><a href="mailto:info@jemdholdingsllc.com">Contact</a></nav></footer>
+      <footer class="marketing-footer"><div><strong>Agent Rise Pro</strong><span>© 2026 JEMD Holdings, LLC.</span></div><nav aria-label="Landing page footer"><button class="marketing-pricing-link" type="button" command="show-modal" commandfor="landingPlansDialog" aria-haspopup="dialog">View Plans &amp; Pricing</button><a href="/legal">Legal</a><a href="mailto:info@jemdholdingsllc.com">Contact</a></nav></footer>
     </div>
+    <dialog id="landingPlansDialog" class="landing-plans-dialog" aria-labelledby="landingPlansTitle">
+      <div class="landing-plans-canvas">
+        <div class="landing-plans-header">
+          <h2 id="landingPlansTitle">Plans &amp; Pricing</h2>
+          <form method="dialog"><button class="landing-plans-close" type="submit" aria-label="Close plans and pricing" autofocus>×</button></form>
+        </div>
+        <div class="landing-plans-grid">
+          <article class="landing-plan" aria-labelledby="landingPilotTitle">
+            <h3 id="landingPilotTitle">Pilot</h3>
+            <p class="landing-plan-price">$48.63 <span>/ month</span></p>
+            <ul class="landing-plan-features">
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> CRM</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Scripts</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Comparison Tool</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Fresh Pour</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Compliance</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Jazz (Text)</li>
+              <li class="landing-plan-excluded"><span aria-hidden="true">—</span> <span>Jazz Voice and Long-Term Memory are available in Pro</span></li>
+            </ul>
+            <button class="landing-plan-action" type="button" data-auth-view="signup" command="close" commandfor="landingPlansDialog">Start Trial</button>
+          </article>
+          <article class="landing-plan landing-plan-pro" aria-labelledby="landingProTitle">
+            <h3 id="landingProTitle">Pro</h3>
+            <p class="landing-plan-price">$78.63 <span>/ month</span></p>
+            <ul class="landing-plan-features">
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Everything in Pilot</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Jazz Voice Assistant</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Long-Term Memory</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Deep Context</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Gold Kit</li>
+              <li class="landing-plan-excluded"><span aria-hidden="true">—</span> <span>Agency onboarding and white-label options are available in Premium</span></li>
+            </ul>
+            <a class="landing-plan-action" href="https://payhip.com/AgentRisePro" target="_blank" rel="noopener noreferrer">Upgrade to Pro</a>
+          </article>
+          <article class="landing-plan" aria-labelledby="landingPremiumTitle">
+            <h3 id="landingPremiumTitle">Premium</h3>
+            <p class="landing-plan-price">Custom</p>
+            <ul class="landing-plan-features">
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Everything in Pro</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> Custom Agency Onboarding</li>
+              <li><span class="landing-plan-check" aria-hidden="true">✓</span> White-label Options</li>
+            </ul>
+            <a class="landing-plan-action" href="mailto:support@agentrisepro.com?subject=Agency%20Custom%20Consultation">Contact Us</a>
+          </article>
+        </div>
+      </div>
+    </dialog>
     <main class="app">
       <div class="topbar ar-header" aria-label="Workspace header">
         <div class="arp-logo-block"><img src="assets/images/arp-logo.png" alt="Agent Rise Pro" /></div>

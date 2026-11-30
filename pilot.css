@@ -2477,6 +2477,10 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   color: #F5F1EA;
 }
 .marketing-founding-offer h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
   margin: 0 0 .6rem;
   color: inherit;
   font: 700 clamp(1.7rem, 4vw, 2.6rem)/1.15 var(--arp-heading-font, Georgia, serif);
@@ -2491,6 +2495,133 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
 .marketing-founding-beta {
   color: #A9E9B4;
   font-weight: 800;
+}
+.marketing-founding-quill {
+  width: .9em;
+  height: .9em;
+  flex: 0 0 auto;
+}
+
+.landing-plans-dialog {
+  box-sizing: border-box;
+  width: min(67rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(201, 162, 39, .58);
+  border-radius: 20px;
+  background: #142738;
+  color: #F5F1EA;
+  box-shadow: 0 24px 75px rgba(0, 0, 0, .5);
+}
+.landing-plans-dialog::backdrop {
+  background: rgba(9, 19, 29, .65);
+  backdrop-filter: blur(10px);
+}
+.landing-plans-canvas {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 2rem);
+  font-family: var(--arp-body-font, system-ui, sans-serif);
+}
+.landing-plans-canvas::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  background: linear-gradient(rgba(12, 28, 43, .7), rgba(12, 28, 43, .8)),
+    url("assets/images/sky-view-clean.jpg") center / cover no-repeat;
+  filter: blur(8px);
+  pointer-events: none;
+}
+.landing-plans-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+.landing-plans-header h2,
+.landing-plan h3,
+.landing-plan-price {
+  margin: 0;
+  color: inherit;
+  font-family: var(--arp-heading-font, Georgia, serif);
+}
+.landing-plans-header h2 { font-size: clamp(1.7rem, 4vw, 2.6rem); }
+.landing-plans-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(245, 241, 234, .38);
+  border-radius: 50%;
+  background: rgba(15, 31, 48, .5);
+  color: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.landing-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.65rem, 1.6vw, 1rem);
+}
+.landing-plan {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding: clamp(.9rem, 2vw, 1.4rem);
+  border: 1px solid rgba(201, 162, 39, .52);
+  border-radius: 14px;
+  background: rgba(21, 44, 65, .68);
+  backdrop-filter: blur(8px);
+}
+.landing-plan-pro {
+  border-color: rgba(227, 189, 99, .82);
+  background: rgba(26, 55, 78, .76);
+}
+.landing-plan h3 { font-size: 1.6rem; }
+.landing-plan-price { font-size: clamp(1.7rem, 3.5vw, 2.4rem); line-height: 1.1; }
+.landing-plan-price span { font: .8rem var(--arp-body-font, system-ui, sans-serif); }
+.landing-plan-features {
+  display: grid;
+  gap: .5rem;
+  margin: .35rem 0 .75rem;
+  padding: 0;
+  list-style: none;
+  font-size: .9rem;
+}
+.landing-plan-features li {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  gap: .4rem;
+}
+.landing-plan-check { color: #E3BD63; }
+.landing-plan-excluded { color: #D3DCE5; font-size: .85rem; }
+.landing-plan-action {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  padding: .5rem .75rem;
+  border: 1px solid rgba(227, 189, 99, .72);
+  border-radius: 9px;
+  background: rgba(16, 33, 51, .8);
+  color: #F5F1EA;
+  font: 700 .88rem var(--arp-body-font, system-ui, sans-serif);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.landing-plan-action:hover,
+.landing-plans-close:hover { background: #2F3A6B; }
+.landing-plan-action:focus-visible,
+.landing-plans-close:focus-visible { outline: 2px solid #E3BD63; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .landing-plans-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Presentation polish: keep Jazz prompts crisp and unobstructed. */
