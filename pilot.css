@@ -2503,8 +2503,6 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
 .marketing-hero .marketing-founding-lead {
   margin: 1.5rem 0 .6rem;
   color: #22222A;
-  -webkit-text-stroke: 1px var(--marketing-gold);
-  paint-order: stroke fill;
   font: 600 clamp(1.6rem, 4.2vw, 2.65rem)/1.18 var(--arp-heading-font, Georgia, serif);
   text-wrap: balance;
 }
