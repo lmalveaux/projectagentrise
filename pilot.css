@@ -1876,23 +1876,27 @@ body[data-theme^='sky-view'] .ar-header {
   cursor: pointer;
 }
 
-.jazz-command-mic[data-mic-state='idle'] {
-  background: #2563EB;
+.jazz-command-mic[aria-pressed='false'] {
+  border: 2px solid #F36B70;
+}
+
+.jazz-command-mic[aria-pressed='true'] {
+  border: 2px solid #55D68A;
+}
+
+.jazz-command-mic[data-mic-state='thinking'],
+.jazz-command-mic[data-mic-state='speaking'] {
+  background: #198754;
+  border-color: #198754;
 }
 
 .jazz-command-mic[data-mic-state='recording'] {
-  background: #C62828;
   animation: jazz-mic-recording 1.5s ease-in-out infinite;
 }
 
-.jazz-command-mic[data-mic-state='thinking'] {
-  background: #198754;
-  animation: none;
-}
-
 @keyframes jazz-mic-recording {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .48; }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(85, 214, 138, .42); }
+  50% { box-shadow: 0 0 0 4px rgba(85, 214, 138, .18); }
 }
 
 body[data-theme^='sky-view'] .dashboard-main-actions,
@@ -2457,7 +2461,9 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   font-size:.78rem;
 }
 .ask-ai-question-log-item+.ask-ai-question-log-item{border-top:1px solid rgba(92,64,51,.2)}
-.ask-ai-question-log-item > span{min-width:0;overflow-wrap:anywhere}
+.ask-ai-question-log-item > details{flex:1;min-width:0;overflow-wrap:anywhere}
+.ask-ai-question-log-item > details > summary{cursor:pointer}
+.ask-ai-question-log-item > details > p{margin:6px 0 0;white-space:pre-wrap}
 .ask-ai-question-log-item > div{display:flex;flex:0 0 auto;gap:5px}
 .ask-ai-question-log-item button{
   display:inline-grid;
@@ -2674,9 +2680,18 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
 .ask-ai-how-to .jazz-quick-questions button {
   background: rgba(20, 25, 30, .76) !important;
 }
-.jazz-dashboard-reply {
-  margin: 8px 0;
-  white-space: pre-wrap;
+.jazz-dashboard-reply { margin: 8px 0; }
+.jazz-dashboard-reply > p { margin: 0; white-space: pre-wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .jazz-dashboard-reply.is-dismissing { animation: jazz-reply-dismiss .2s ease 2s forwards; }
+  @keyframes jazz-reply-dismiss { to { opacity: 0; } }
+}
+.jazz-dashboard-archive-cue {
+  display: block;
+  margin-top: 4px;
+  font-size: max(.625rem, .7em);
+  opacity: .8;
+  text-align: right;
 }
 #jazzQuickQuestions button::before,
 #jazzQuickQuestions button::after,
