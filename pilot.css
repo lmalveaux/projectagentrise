@@ -2705,25 +2705,32 @@ body[data-theme^='sky-view'] .dashboard-main-actions > .dash-notification-wrap >
   display:none!important;
 }
 
-/* Sky View glass for the Agent Notes Jazz tab. */
+/* Fresh Pour's cream palette for the Sky View Agent Notes Jazz tab. */
 body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden])) {
-  background: transparent !important;
-  color: #F5F1EA !important;
+  background: #F5F1EA !important;
+  color: #0A0A0A !important;
 }
 
-body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden]))::backdrop {
-  background: rgba(12, 18, 28, .58);
+body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden])) > h2 {
+  color: #0A0A0A !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesDialog:has([data-agent-notes-panel="jazz"]:not([hidden]))
+:is(button[data-close="agentNotesDialog"], .action-exit) {
+  min-height: 44px;
+  background: #FFFFFF !important;
+  color: #2F3A6B !important;
+  border: 1px solid #2F3A6B !important;
+  box-shadow: 0 3px 8px rgba(10, 10, 10, .16) !important;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails {
-  --jazz-notes-ink: #F5F1EA;
-  --jazz-notes-line: rgba(245, 241, 234, .26);
-  background: rgba(40, 45, 55, .4);
+  --jazz-notes-ink: #0A0A0A;
+  --jazz-notes-line: rgba(92, 64, 51, .32);
+  background: #F5F1EA;
   border: 1px solid var(--jazz-notes-line);
   border-radius: 12px;
   color: var(--jazz-notes-ink);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails :is(.ask-ai-body, .ask-ai-how-to, .ask-ai-response) {
@@ -2736,37 +2743,63 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .pilot-muted {
 
 body[data-theme^="sky-view"] #agentNotesAskGptQuery {
   padding: 8px 10px;
-  border: 1px solid var(--jazz-notes-line) !important;
+  border: 1px solid #8B7365 !important;
   border-radius: 8px;
-  background: transparent !important;
+  background: #FFFFFF !important;
   color: var(--jazz-notes-ink) !important;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptQuery::placeholder {
-  color: rgba(245, 241, 234, .78);
+  color: #5C4033;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptQuery:focus-visible {
-  outline: 2px solid var(--jazz-notes-ink);
+  outline: 2px solid #2F3A6B;
   outline-offset: 2px;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save {
   width: auto;
-  min-width: 0;
+  min-width: 76px;
   min-height: 44px;
   justify-self: end;
-  border: 1px solid var(--jazz-notes-line) !important;
+  margin: 0 !important;
+  border: 1px solid var(--theme-primary) !important;
   border-radius: 8px;
-  background: transparent !important;
-  color: var(--jazz-notes-ink) !important;
-  font-size: .72rem;
-  box-shadow: none !important;
+  background: var(--theme-primary) !important;
+  color: #F5F1EA !important;
+  box-shadow: 0 3px 8px rgba(10, 10, 10, .24) !important;
 }
 
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save:is(:hover, :focus-visible, .is-saved) {
-  border-color: rgba(245, 241, 234, .62) !important;
-  background: rgba(245, 241, 234, .1) !important;
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save:is(:hover, :focus-visible) {
+  background: var(--theme-primary-hover) !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-save.is-saved {
+  background: #1F3D2B !important;
+  border-color: #1F3D2B !important;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-mic,
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions button {
+  background: #FEFCF7 !important;
+  color: #2F3A6B !important;
+  border: 1px solid var(--jazz-notes-line);
+  border-radius: 9px;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails :is(.ask-ai-mic, .jazz-quick-questions button):is(:hover, :focus-visible) {
+  border-color: #C9A227;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-mic[aria-pressed="true"] {
+  border: 2px solid #198754;
+}
+
+body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-mic:is([data-mic-state="thinking"], [data-mic-state="speaking"]) {
+  background: #198754 !important;
+  color: #FFFFFF !important;
+  border-color: #198754;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions {
@@ -2775,33 +2808,18 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions {
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions button {
-  border-radius: 8px;
-  background: rgba(45, 90, 150, .44) !important;
   max-width: 100%;
   white-space: normal;
-}
-
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .jazz-quick-questions button:is(:hover, :focus-visible) {
-  background: rgba(45, 90, 150, .58) !important;
-  border-color: rgba(245, 241, 234, .68);
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails :is(.ask-ai-settings-panel, .ask-ai-today) {
   border: 1px solid var(--jazz-notes-line);
   border-radius: 8px;
-  background: rgba(12, 18, 28, .24);
-}
-
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-settings-panel {
-  background: rgba(40, 45, 55, .92);
-}
-
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-volume {
-  color: var(--jazz-notes-ink);
+  background: #FEFCF7;
 }
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-volume-slider {
-  accent-color: var(--jazz-notes-ink);
+  accent-color: #2F3A6B;
   background: transparent !important;
   border: 0 !important;
 }
@@ -2817,13 +2835,4 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item 
 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item > details {
   padding-block: 7px;
-}
-
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item button {
-  color: var(--jazz-notes-ink);
-  opacity: .8;
-}
-
-body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item button:is(:hover, :focus-visible) {
-  opacity: 1;
 }
