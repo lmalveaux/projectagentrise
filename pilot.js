@@ -2340,6 +2340,7 @@ function injectUI(){
             <th scope="col">Pilot</th>
             <th scope="col">Pro</th>
             <th scope="col">Founding Member <small>(Beta Only)</small></th>
+            <th scope="col">Premium</th>
           </tr>
         </thead>
         <tbody>
@@ -2347,11 +2348,16 @@ function injectUI(){
             <td><strong>$48.63/month</strong></td>
             <td><strong>$78.63/month</strong></td>
             <td><strong>$463.56/year</strong></td>
+            <td><strong>Custom Pricing</strong></td>
           </tr>
           <tr>
             <td>CRM, Scripts, Last-Question Memory</td>
             <td>Full Memory, Voice, Deep Context</td>
             <td>12 months of Pro, one-time payment. No auto-renewal.</td>
+            <td>
+              <p>Requires a consultation for agency customization.</p>
+              <a class="button button-secondary" href="mailto:support@agentrisepro.com?subject=Agency%20Custom%20Consultation">Contact Us</a>
+            </td>
           </tr>
         </tbody>
       </table>
