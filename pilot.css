@@ -1016,6 +1016,16 @@ body:before,.breakroom-fallback{background-size:cover!important;background-posit
   object-fit:cover;
   object-position:center top;
 }
+.marketing-feature-visual:has(> img[src^="assets/images/landing/agent-desk.gif"]) {
+  aspect-ratio: 32 / 25;
+}
+.marketing-feature-visual > img[src^="assets/images/landing/agent-desk.gif"] {
+  height: 100%;
+  object-fit: cover;
+  object-position: center 6%;
+  transform: scale(1.17);
+  transform-origin: 86% bottom;
+}
 @media(max-width:720px){
   .marketing-hero h1{font-size:clamp(1.731856rem,9.463356vw,2.703816rem)}
   .marketing-subheadline{font-size:.85rem}
