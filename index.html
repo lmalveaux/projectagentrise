@@ -1377,6 +1377,25 @@ body[data-theme^="sky-view"] .topbar .date {
         font-size: .85rem;
         line-height: 1.45;
       }
+      #premiumGateDialog .upgrade-plan-table-wrap {
+        overflow-x: auto;
+        margin-block: 1rem;
+      }
+      #premiumGateDialog .upgrade-plan-table {
+        width: 100%;
+        min-width: 33rem;
+        table-layout: fixed;
+        border-collapse: collapse;
+      }
+      #premiumGateDialog .upgrade-plan-table :is(th, td) {
+        padding: .8rem;
+        border: 1px solid currentColor;
+        text-align: left;
+        vertical-align: top;
+      }
+      #premiumGateDialog .upgrade-plan-table th small {
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -1391,10 +1410,10 @@ body[data-theme^="sky-view"] .topbar .date {
           <p class="marketing-subheadline">Built by a 25-year field agent. Run your whole book, manage compliance, and get things done quicker with Jazz, your built-in A.I. assistant.</p>
           <div class="marketing-hero-actions">
             <button class="marketing-cta marketing-cta-primary" id="marketingTryDemo" type="button">Preview the Demo</button>
-            <button class="marketing-cta marketing-cta-secondary" type="button" data-auth-view="signup">Start 30-Day Free Trial.</button>
+            <button class="marketing-cta marketing-cta-secondary" type="button" data-auth-view="signup" data-signup-trial-copy="button">Start 30-Day Free Trial.</button>
           </div>
           <p class="marketing-entrepreneur-line">The business tool for independent Medicare agents. Stay focused, stay compliant, and run your book like a CEO.</p>
-          <p class="marketing-trial-note">30-day free trial. No card required. No automatic charge.</p>
+          <p class="marketing-trial-note" data-signup-trial-copy="note">30-day free trial. No card required. No automatic charge.</p>
         </div>
       </section>
 
@@ -1447,9 +1466,9 @@ body[data-theme^="sky-view"] .topbar .date {
           <div class="marketing-pricing-content">
             <div class="marketing-price-grid">
               <article class="marketing-price-card is-featured">
-                <h3 class="marketing-plan-name">30-Day Free Trial</h3>
+                <h3 class="marketing-plan-name" data-signup-trial-copy="heading">30-Day Free Trial</h3>
                 <p>Pro features, no card required, no automatic charge. If no plan is chosen, the account moves to Limited Access.</p>
-                <button class="marketing-cta marketing-cta-primary" type="button" data-auth-view="signup">Start 30-Day Free Trial.</button>
+                <button class="marketing-cta marketing-cta-primary" type="button" data-auth-view="signup" data-signup-trial-copy="button">Start 30-Day Free Trial.</button>
               </article>
               <article class="marketing-price-card">
                 <h3 class="marketing-plan-name">Founding Member Beta</h3>
@@ -2004,7 +2023,7 @@ body[data-theme^="sky-view"] .topbar .date {
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="pilot.js?v=trial-pro1" defer></script>
+    <script src="pilot.js?v=beta-plans1" defer></script>
     <script src="medicare-minute.js?v=layout65" defer></script>
     <aside id="ar-error-tray" class="ar-error-tray" role="alert" aria-live="assertive" hidden>
       <div class="ar-error-card">
