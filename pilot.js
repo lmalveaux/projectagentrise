@@ -2153,7 +2153,7 @@ console.log('Jazz interface loaded');
 /* Agent Rise pilot extensions. Supabase stores account data; the Agent Rise
    platform owns the application, integrations, and provider callbacks. */
 const FMO_IMO_STARTERS=['Integrity Marketing Group','Ritter Insurance Marketing','HealthMarkets','NABIP','Precision Senior Marketing','New Horizons Insurance Marketing'];
-const JAZZ_STARTER_QUESTIONS=['What final expense carriers are in JIT?','What is on my calendar today?','Help me write a follow-up email.'];
+const JAZZ_STARTER_QUESTIONS=['Do I have an appointment today?','What is on my calendar today?','Help me write a follow-up email.'];
 const safeArray=value=>Array.isArray(value)?value:[];
 const JAZZ_MEMORY_PREVIEW_MESSAGE='My full long-term memory unlocks in the Pro version at Christmas. Right now, I can help you with basic questions and drafting.';
 const JAZZ_PRO_MEMORY_ENABLED=false;
@@ -2275,7 +2275,7 @@ function requestDemoSignIn(){
 }
 function scheduleDemoSignInPrompt(){clearTimeout(demoSignInTimer);const button=$('demoFloatingSignIn');if(button)button.hidden=true;demoSignInTimer=setTimeout(()=>{if(pilot.demo&&$('demoFloatingSignIn'))$('demoFloatingSignIn').hidden=false;},60000);}
 function clearDemoSignInPrompt(){clearTimeout(demoSignInTimer);demoSignInTimer=null;if($('demoFloatingSignIn'))$('demoFloatingSignIn').hidden=true;}
-function setMarketingLandingVisible(visible){if(visible||!pilot.demo)$('demoJazzReply')?.remove();const landing=$('marketingLanding'),app=document.querySelector('main.app'),status=$('pilotStatus');if(landing)landing.hidden=!visible;if(app)app.hidden=visible;if(status)status.hidden=visible;document.body.classList.toggle('marketing-mode',visible);}
+function setMarketingLandingVisible(visible){if(visible||!pilot.demo)$('dashboardJazzReply')?.remove();const landing=$('marketingLanding'),app=document.querySelector('main.app'),status=$('pilotStatus');if(landing)landing.hidden=!visible;if(app)app.hidden=visible;if(status)status.hidden=visible;document.body.classList.toggle('marketing-mode',visible);}
 function showMarketingLanding(){clearDemoSignInPrompt();pilot.loaded=false;pilot.demo=false;document.body.classList.remove('is-demo','is-signed-in');setMarketingLandingVisible(true);if($('accountDialog')?.open)$('accountDialog').close();}
 function premiumGate(){if(hasPremiumAccess())return false;if(pilot.demo){requestDemoSignIn();return true;}$('premiumGateDialog').showModal();return true;}
 function closeGoalTracker(){const panel=document.querySelector('.fresh-goal-tracker'),button=$('freshGoalTrackerButton');if(panel)panel.hidden=true;if(button){button.setAttribute('aria-expanded','false');button.classList.remove('is-active');}document.body.classList.remove('scroll-lock','modal-open','no-scroll');document.body.style.overflow='';}
@@ -2640,7 +2640,7 @@ function renderAskGptResponseStyle(){const style=pilot.workspaceData.aiResponseS
 async function saveAskGptResponseStyle(event){const style=event.target.matches('[type="checkbox"]')?(event.target.checked?'contextual':'brief'):(event.target.value==='brief'?'brief':'contextual');pilot.workspaceData.aiResponseStyle=style;renderAskGptResponseStyle();await persistWorkspace();}
 function beginAskGptRequest(surface){if(activeAskGptController||surface?._askGptAudio||surface?._askGptAudioController||window.speechSynthesis?.speaking){activeAskGptSurface=surface;stopAskGptInteraction({silent:true});}const controller=new AbortController();activeAskGptController=controller;activeAskGptSurface=surface;return controller;}
 function confirmAskGptStop(button){if(!button)return;button.hidden=false;button.disabled=false;button.classList.add('is-stopped');clearTimeout(button._stopConfirmTimer);button._stopConfirmTimer=setTimeout(()=>{button.classList.remove('is-stopped');button.disabled=!button.classList.contains('is-active');},850);}
-function stopAskGptInteraction({silent=false,triggerButton=null}={}){const surface=activeAskGptSurface||$('agentNotesAskGptDetails');activeAskGptController?.abort();activeAskGptController=null;if(surface?._askGptAudioController)surface._askGptAudioController.abort();resetAskGptAudio(surface);window.speechSynthesis?.cancel();setJazzAvatarSpeaking(false);setAskGptState(surface,'idle');if(!silent)confirmAskGptStop(triggerButton);const status=surface?.querySelector('[data-ask-gpt-status]');if(status&&!silent)status.textContent='Stopped.';const form=surface?.querySelector('form');if(form)delete form.dataset.submitting;const dashboardInput=$('jazzCommandInput');if(dashboardInput){dashboardInput.disabled=false;dashboardInput.placeholder='Ask or tell Jazz';}setDashboardJazzMicState('idle');activeAskGptSurface=null;}
+function stopAskGptInteraction({silent=false,triggerButton=null}={}){const surface=activeAskGptSurface||$('agentNotesAskGptDetails');activeAskGptController?.abort();activeAskGptController=null;if(surface?._askGptAudioController)surface._askGptAudioController.abort();resetAskGptAudio(surface);window.speechSynthesis?.cancel();setJazzAvatarSpeaking(false);setAskGptState(surface,'idle');if(!silent)confirmAskGptStop(triggerButton);const status=surface?.querySelector('[data-ask-gpt-status]');if(status&&!silent)status.textContent='Stopped.';const form=surface?.querySelector('form');if(form)delete form.dataset.submitting;const dashboardInput=$('jazzCommandInput');if(dashboardInput){if(!silent&&dashboardInput.disabled&&$('dashboardJazzReply')?.textContent==='Jazz is thinking…')showDashboardJazzReply(dashboardInput,'Stopped.');dashboardInput.disabled=false;dashboardInput.placeholder='Ask or tell Jazz';}setDashboardJazzMicState('idle');activeAskGptSurface=null;}
 function addTodayAskGptQuestion(question,response){todayAskGptQuestions=todayAskGptQuestions.filter(item=>item.date===todayIsoDate());todayAskGptQuestions.unshift({id:uid(),question,response,date:todayIsoDate(),createdAt:iso(),kept:false});renderTodayAskGptQuestions();}
 function renderTodayAskGptQuestions(){
   const host=document.querySelector('[data-ask-gpt-today]');
@@ -2683,7 +2683,7 @@ async function askGPT(userQuery,{signal,responseStyle=pilot.workspaceData.aiResp
   const abortFromCaller=()=>requestController.abort(signal?.reason);
   if(signal?.aborted)abortFromCaller();
   else signal?.addEventListener('abort',abortFromCaller,{once:true});
-  const timeoutId=setTimeout(()=>{timedOut=true;requestController.abort();},3000);
+  const timeoutId=setTimeout(()=>{timedOut=true;requestController.abort();},15000);
   console.log('Sending to ask-gpt',query);
   try{
     const requestBody={query};if(includeWorkspaceContext)Object.assign(requestBody,{responseStyle:responseStyle==='brief'?'brief':'contextual',context});
@@ -2850,14 +2850,14 @@ function setDashboardJazzMicState(state='idle'){
     button.setAttribute('aria-label',state==='recording'?'Recording with Jazz':state==='thinking'?'Jazz is processing':state==='speaking'?'Jazz is speaking':'Speak to Jazz');
   });
 }
-function showDemoJazzReply(input,message){
+function showDashboardJazzReply(input,message){
   const bar=input.closest('.jazz-command-bar');
   if(!bar){notify(message);return;}
-  let reply=$('demoJazzReply');
+  let reply=$('dashboardJazzReply');
   if(!reply){
     reply=document.createElement('p');
-    reply.id='demoJazzReply';
-    reply.className='pilot-notice';
+    reply.id='dashboardJazzReply';
+    reply.className='pilot-notice jazz-dashboard-reply';
     reply.setAttribute('role','status');
     bar.after(reply);
   }
@@ -2867,8 +2867,9 @@ async function submitDashboardJazzQuery(value){
   const input=$('jazzCommandInput'),surface=$('agentNotesAskGptDetails');
   const query=String(value??input?.value??'').trim();
   if(!input||!query)return input?.focus();
+  if(input.disabled)return;
   if(pilot.demo){
-    showDemoJazzReply(input,await askGPT(query));
+    showDashboardJazzReply(input,await askGPT(query));
     return;
   }
   if(!pilot.user){requestDemoSignIn();return;}
@@ -2877,11 +2878,12 @@ async function submitDashboardJazzQuery(value){
   if(!status||!responsePanel||!responseText)return notify('Jazz is temporarily unavailable.',true);
   const controller=beginAskGptRequest(surface);
   input.disabled=true;input.value='';input.placeholder='Jazz is thinking…';setDashboardJazzMicState('thinking');setAskGptState(surface,'thinking');status.textContent='Thinking…';
+  showDashboardJazzReply(input,'Jazz is thinking…');
   try{
     const response=await askGPT(query,{signal:controller.signal});
     if(controller.signal.aborted)return;
-    surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);input.placeholder='Jazz is speaking…';await playAskGptAudio(surface,controller.signal);
-  }catch(error){if(controller.signal.aborted)return;setAskGptState(surface,'idle');if(!askGptWasCancelled(error))notify(error.message||'Jazz is temporarily unavailable.',true);else status.textContent='Stopped.';}
+    surface._lastAskGpt={question:query,response};addTodayAskGptQuestion(query,response);responseText.textContent=response;responsePanel.hidden=false;resetAskGptAudio(surface);showDashboardJazzReply(input,response);await playAskGptAudio(surface,controller.signal);
+  }catch(error){if(controller.signal.aborted)return;setAskGptState(surface,'idle');if(!askGptWasCancelled(error))showDashboardJazzReply(input,error.message||'Jazz is temporarily unavailable.');else status.textContent='Stopped.';}
   finally{
     if(!controller.signal.aborted){
       if(activeAskGptController===controller){activeAskGptController=null;activeAskGptSurface=null;}
@@ -2895,7 +2897,7 @@ async function captureDashboardJazzQuestion(){
   const button=$('jazzCommandMic'),input=$('jazzCommandInput');
   if(!button||!input)return;
   if(pilot.demo){
-    showDemoJazzReply(input,await askGPT(input.value));
+    showDashboardJazzReply(input,await askGPT(input.value));
     return;
   }
   if(!pilot.user){requestDemoSignIn();return;}
@@ -3563,10 +3565,9 @@ function bindJazzControlsWhenReady(){
   if(duplicateIds.length)console.error('[Agent Rise Jazz] Duplicate control IDs:',duplicateIds);
   console.log('[Agent Rise Jazz] controls bound',Object.fromEntries(jazzIds.map(id=>[id,Boolean($(id))])));
 
-  const dashboardInput=$('jazzCommandInput'),dashboardMic=$('jazzCommandMic'),dashboardPills=$('jazzQuickQuestions'),dashboardStop=$('jazzStopButton');
+  const dashboardInput=$('jazzCommandInput'),dashboardMic=$('jazzCommandMic'),dashboardStop=$('jazzStopButton');
   dashboardInput?.addEventListener('keydown',event=>{if(event.key!=='Enter'||event.isComposing)return;event.preventDefault();event.stopPropagation();submitDashboardJazzQuery(dashboardInput.value);});
   dashboardMic?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();captureDashboardJazzQuestion();});
-  dashboardPills?.addEventListener('click',event=>{const pill=event.target.closest('[data-jazz-question]');if(!pill)return;event.preventDefault();event.stopPropagation();dashboardInput.value=pill.dataset.jazzQuestion||pill.textContent.trim();submitDashboardJazzQuery(dashboardInput.value);});
   dashboardStop?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();stopAskGptInteraction({triggerButton:dashboardStop});});
 
   const agentForm=$('agentNotesAskGptForm'),agentInput=$('agentNotesAskGptQuery'),agentMic=$('agentNotesAskGptMic'),agentPills=$('agentNotesAskGptStarters'),agentStop=$('agentNotesAskGptStop'),agentSave=$('agentNotesAskGptSave');
@@ -3604,10 +3605,7 @@ function bindJazzControlsWhenReady(){
     const dashboardPill=target.closest('#jazzQuickQuestions [data-jazz-question]');
     if(dashboardPill){
       event.preventDefault();
-      const input=$('jazzCommandInput');
-      if(!input)return;
-      input.value=dashboardPill.dataset.jazzQuestion||dashboardPill.textContent.trim();
-      submitDashboardJazzQuery(input.value);
+      submitDashboardJazzQuery(dashboardPill.dataset.jazzQuestion||dashboardPill.textContent.trim());
       return;
     }
     if(target.closest('#jazzCommandMic')){
@@ -3669,7 +3667,6 @@ function bindPilot(){
   renderTodayAskGptQuestions();
   $('jazzCommandInput').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitDashboardJazzQuery(event.currentTarget.value);}};
   guardClick($('jazzCommandMic')).onclick=captureDashboardJazzQuestion;
-  guardClick($('jazzQuickQuestions')).onclick=event=>{const chip=event.target.closest('[data-jazz-question]');if(!chip)return;const input=$('jazzCommandInput');input.value=chip.dataset.jazzQuestion||chip.textContent.trim();submitDashboardJazzQuery(input.value);};
   guardClick(document.querySelector('[data-agent-notes-starters]')).onclick=event=>{const chip=event.target.closest('[data-ask-gpt-question]');if(!chip)return;const surface=chip.closest('.ask-ai-surface'),input=surface?.querySelector('[data-ask-gpt-query]'),form=surface?.querySelector('form');if(!input||!form)return;input.value=chip.dataset.askGptQuestion||chip.textContent.trim();form.requestSubmit();};
   document.addEventListener('click',event=>{const control=event.target.closest(DOWNLOAD_CONTROL_SELECTOR);if(!control||hasDownloadAccess())return;event.preventDefault();event.stopImmediatePropagation();requestDownloadAccess();},true);
   document.addEventListener('click',event=>{const locked=event.target.closest('[data-premium-locked="true"]');if(!locked)return;event.preventDefault();event.stopImmediatePropagation();if(locked.id==='marketingButton'){notify('This is a Pro feature. Upgrade to unlock.');return;}premiumGate();},true);
