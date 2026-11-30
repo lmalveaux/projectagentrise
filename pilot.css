@@ -1880,6 +1880,10 @@ body[data-theme^='sky-view'] .ar-header {
   border: 2px solid #F36B70;
 }
 
+#jazzCommandMic[data-mic-state='idle'][aria-pressed='false'] {
+  border: 1px solid rgba(201, 162, 39, .58);
+}
+
 .jazz-command-mic[aria-pressed='true'] {
   border: 2px solid #55D68A;
 }
