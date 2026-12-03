@@ -2078,7 +2078,6 @@ Would you like to ask a quick question now, or schedule a short review at a bett
       function bindBreakroomEvents() {
         breakroomElements.openButton.addEventListener("click", openBreakroom);
         breakroomElements.closeButton.addEventListener("click", closeBreakroom);
-        document.getElementById("exitFreshPourButton").addEventListener("click", () => closeBreakroom({skipTransition:true}));
         breakroomElements.ambienceToggle.addEventListener("click", toggleAmbience);
         breakroomElements.toggleMenuButton.addEventListener("click", toggleBreakroomMenu);
         breakroomElements.leaveTableButton.addEventListener("click", () => {

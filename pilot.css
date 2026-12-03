@@ -2885,9 +2885,3 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item 
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-
-.breakroom-top .fresh-pour-exit {
-  border: 1px solid rgba(201, 162, 39, .68);
-  background: #25313C;
-  color: #F5F1EA;
-}
