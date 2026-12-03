@@ -2847,3 +2847,47 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item 
 body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item > details {
   padding-block: 7px;
 }
+
+/* Top-right exits for workspace panels. */
+.panel-close-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  background: inherit;
+}
+
+.panel-close-head > h2 {
+  margin: 0;
+}
+
+.panel-close-x {
+  display: inline-grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: var(--theme-surface, #F5F1EA);
+  color: var(--theme-text, #22222A);
+  font: 600 1.5rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.panel-close-x:hover,
+.panel-close-x:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.breakroom-top .fresh-pour-exit {
+  border: 1px solid rgba(201, 162, 39, .68);
+  background: #25313C;
+  color: #F5F1EA;
+}
