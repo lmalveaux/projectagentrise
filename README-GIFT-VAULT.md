@@ -27,6 +27,14 @@ Create one Supabase Auth user for the host. Set `ADMIN_EMAIL` in Vercel to that 
 
 All Gift Vault tables have RLS enabled and intentionally have no anonymous or public policies. Browser code never queries these tables. The service-role client exists only inside `/api`.
 
+## Reel artwork and practice spins
+
+Apply `supabase/migrations/20261205030000_gift_vault_reels_and_test_mode.sql` after the original Gift Vault migration on the LisasJazz Supabase database before deploying this update.
+
+Place square WebP, PNG, or JPEG artwork in `public/gift-vault-images/` and deploy it with the app. Under **Reel artwork** in Gift Vault Admin, set the matching gift's Image URL to `/gift-vault-images/your-file.webp` or to a public HTTPS image URL. Blank and unavailable images use music icons.
+
+In Gift Vault Admin, turn on **Test mode**, then choose **Open test spin preview** and confirm an email. Before opening day, practice spins use the Dec 13 download gift. You can repeat a practice spin with the same email. Practice spins are excluded from live stats, fulfillment, and CSV exports, and leave all premium slots available. The public page follows the regular schedule while Test mode is enabled.
+
 ## Broadcast operation
 
 On December 13, 20, and 24, sign in to the host console and choose **Open now** when Lisa announces the premium round. The database function assigns at most the configured number of premium prizes atomically. Close the round when the segment ends. There is no app-based premium round on December 25.

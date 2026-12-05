@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const view = String(req.query.view || 'dashboard');
     if (view === 'csv') {
-      const { data } = await client.from('spin_log').select('*').order('created_at', { ascending: false });
+      const { data } = await client.from('spin_log').select('*').eq('is_test', false).order('created_at', { ascending: false });
       const fields = ['id', 'email', 'spin_day', 'gift_name', 'tier', 'prize_type', 'claimed', 'fulfilled', 'created_at'];
       const output = [fields.join(','), ...(data || []).map(row => fields.map(f => csvCell(row[f])).join(','))].join('\n');
       res.status(200).setHeader('Content-Type', 'text/csv').setHeader('Content-Disposition', 'attachment; filename="gift-vault-spins.csv"').send(output); return;
@@ -17,11 +17,11 @@ export default async function handler(req, res) {
       const [rounds, gifts, spins, todayCount, winnerCount, unfulfilled, settings] = await Promise.all([
         client.from('premium_rounds').select('*').order('spin_day'),
         client.from('gift_pool').select('*').order('day_number'),
-        client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,claimed,fulfilled,created_at').order('created_at', { ascending: false }).limit(100),
-        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('spin_day', day),
-        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('tier', 'premium'),
-        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('fulfilled', false),
-        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff'])
+        client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,claimed,fulfilled,created_at').eq('is_test', false).order('created_at', { ascending: false }).limit(100),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('spin_day', day),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('tier', 'premium'),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('fulfilled', false),
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode'])
       ]);
       const setting = Object.fromEntries((settings.data || []).map(x => [x.key, x.value]));
       return json(res, 200, { rounds: rounds.data || [], gifts: gifts.data || [], spins: spins.data || [], stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
@@ -56,6 +56,22 @@ export default async function handler(req, res) {
     case 'round_close': result = await client.from('premium_rounds').update({ is_open: false }).eq('id', b.id); break;
     case 'round_edit': result = await client.from('premium_rounds').update({ prize_name: b.prize_name, prize_type: b.prize_type, winners_allowed: b.winners_allowed }).eq('id', b.id); break;
     case 'gift_edit': result = await client.from('gift_pool').update({ gift_name: b.gift_name, download_url: b.download_url, active: !!b.active }).eq('id', b.id); break;
+    case 'gift_art': {
+      const url = String(b.image_url ?? '').trim();
+      if (url && !/^\/gift-vault-images\/[\w.-]+$/.test(url) && !URL.canParse(url)) {
+        return json(res, 400, { error: 'Use an HTTPS image URL or a file in /gift-vault-images/.' });
+      }
+      if (url && !url.startsWith('/gift-vault-images/') && new URL(url).protocol !== 'https:') {
+        return json(res, 400, { error: 'External image URLs must use HTTPS.' });
+      }
+      result = await client.from('gift_pool').update({ image_url: url || null }).eq('id', b.id);
+      break;
+    }
+    case 'test_mode': {
+      if (typeof b.enabled !== 'boolean') return json(res, 400, { error: 'Invalid Test mode setting.' });
+      result = await client.from('app_settings').upsert({ key: 'test_mode', value: String(b.enabled) });
+      break;
+    }
     case 'fulfilled': result = await client.from('spin_log').update({ fulfilled: !!b.fulfilled }).eq('id', b.id); break;
     case 'void_win': {
       const { data: log } = await client.from('spin_log').select('spin_day,tier').eq('id', b.id).single();

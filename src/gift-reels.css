@@ -1,0 +1,38 @@
+.reel {
+  --tile-height: 116px;
+}
+
+.reel-strip span {
+  height: var(--tile-height);
+  flex-basis: var(--tile-height);
+  padding: 10px;
+  color: #72081a;
+}
+
+.reel-strip img {
+  width: 100%;
+  height: calc(var(--tile-height) - 20px);
+  object-fit: contain;
+}
+
+.reel-strip svg {
+  width: min(100%, 56px);
+  height: 56px;
+}
+
+.settled .reel-strip {
+  transform: translateY(calc(-6 * var(--tile-height)));
+}
+
+@keyframes reelSpin {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-6 * var(--tile-height))); }
+}
+
+@media (max-width: 720px) {
+  .reel { --tile-height: 90px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning .reel .reel-strip { animation: none; }
+}

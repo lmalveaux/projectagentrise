@@ -1,23 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import GiftReels from './GiftReels.jsx';
 import { BUY_LINKS, DONATE_LINK } from '../config/giftVault.js';
 import { api, post } from '../lib/api.js';
 
-const symbols = ['VINYL', 'JAZZ', 'GIFT', 'SOUL', 'BRASS', 'GOLD'];
-const emptyResult = { spin_log_id: null, gift_name: '', tier: 'download', prize_type: null };
-
-function Countdown({ iso }) {
+function Countdown({ iso, clockOffset = 0, onEnd }) {
   const [text, setText] = useState('');
   useEffect(() => {
     const tick = () => {
-      const ms = Math.max(0, new Date(iso).getTime() - Date.now());
+      const ms = Math.max(0, new Date(iso).getTime() - (Date.now() + clockOffset));
       const h = Math.floor(ms / 3600000);
       const m = Math.floor((ms % 3600000) / 60000);
       const s = Math.floor((ms % 60000) / 1000);
       setText(`${h}h ${m}m ${s}s`);
+      if (ms === 0) onEnd?.();
     };
     tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
-  }, [iso]);
+  }, [iso, clockOffset, onEnd]);
   return <strong>{text}</strong>;
 }
 
@@ -61,46 +60,56 @@ function ClaimForm({ result, email, onDone }) {
 }
 
 export default function GiftVault() {
+  const [params] = useSearchParams();
+  const testToken = params.get('preview') === 'test' ? sessionStorage.getItem('giftVaultToken') : null;
   const [today, setToday] = useState(null);
   const [email, setEmail] = useState(localStorage.getItem('giftVaultEmail') || '');
   const [showGate, setShowGate] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState(emptyResult);
+  const [result, setResult] = useState(null);
   const [claimed, setClaimed] = useState(null);
   const [error, setError] = useState('');
-  const reelValues = useMemo(() => result.gift_name ? ['GIFT', 'WIN', 'GOLD'] : ['JAZZ', 'SOUL', 'GIFT'], [result]);
-  const refresh = () => api('/api/today').then(setToday).catch(e => setError(e.message));
-  useEffect(() => { refresh(); const id = setInterval(refresh, 15000); return () => clearInterval(id); }, []);
-  const start = () => email ? spin(email) : setShowGate(true);
-  const gateSubmit = e => { e.preventDefault(); localStorage.setItem('giftVaultEmail', email.toLowerCase()); setShowGate(false); spin(email); };
+  const refresh = useCallback(() => api('/api/today')
+    .then(data => setToday({ ...data, clockOffset: Date.parse(data.server_time) - Date.now() }))
+    .catch(e => setError(e.message)), []);
+  useEffect(() => { refresh(); const id = setInterval(refresh, 15000); return () => clearInterval(id); }, [refresh]);
+  const canSpin = today?.status === 'open' || (testToken && today?.status === 'upcoming');
+  const gateSubmit = e => {
+    e.preventDefault();
+    if (!canSpin || spinning) return;
+    const address = email.trim().toLowerCase();
+    if (!testToken) localStorage.setItem('giftVaultEmail', address);
+    setEmail(address);
+    setShowGate(false);
+    spin(address);
+  };
   const spin = async address => {
-    setSpinning(true); setError(''); setClaimed(null);
+    setSpinning(true); setError(''); setClaimed(null); setResult(null);
     const started = Date.now();
     try {
-      const data = await post('/api/spin', { email: address });
-      await new Promise(r => setTimeout(r, Math.max(0, 2700 - (Date.now() - started))));
-      if (data.already_spun) setError('You already spun today. Come back at 8 PM CT.');
-      else setResult(data);
-      refresh();
-    } catch (e) { setError(e.message); } finally { setSpinning(false); }
+      const data = await post('/api/spin', { email: address, test: Boolean(testToken) }, testToken);
+      await new Promise(r => setTimeout(r, Math.max(0, 2900 - (Date.now() - started))));
+      setResult(data);
+    } catch (e) { setError(e.message); } finally { setSpinning(false); refresh(); }
   };
   return <main>
     <section className="hero">
       <p className="eyebrow">12 nights · every spin wins</p>
       <h1>The Boulevard <em>Gift Vault</em></h1>
       <p className="lede">Daily Spin, Dec 13–25. A fresh downloadable gift unlocks every night at 8 PM CT.</p>
-      {today?.premium_round?.is_open && <div className="premium-banner">★ Premium prize live now — first 3 winners! <b>{today.premium_round.winners_remaining} left</b></div>}
-      <div className={`reels ${spinning ? 'spinning' : ''}`}>
-        {reelValues.map((value, i) => <div className="reel" key={i}><div className="reel-strip">{symbols.map(x => <span key={x}>{x}</span>)}<span>{value}</span></div></div>)}
-      </div>
-      {!result.spin_log_id && <button className="spin-button" disabled={spinning} onClick={start}>{spinning ? 'Spinning…' : 'Spin the Vault'}</button>}
-      {today?.next_reset_at && <p className="reset">Next vault reset: <Countdown iso={today.next_reset_at} /></p>}
+      {testToken && <p className="notice">Admin test preview · download gifts only</p>}
+      {today?.status === 'upcoming' && <p className="reset">Opens Dec 13 at 8 PM CT · <Countdown iso={today.opens_at} clockOffset={today.clockOffset} onEnd={refresh} /></p>}
+      {today?.status === 'closed' && <p className="reset">The Gift Vault is closed for the season.</p>}
+      {!testToken && today?.status === 'open' && today.premium_round?.is_open && <div className="premium-banner">★ Premium prize live now — first 3 winners! <b>{today.premium_round.winners_remaining} left</b></div>}
+      <GiftReels images={today?.reel_images || []} spinning={spinning} result={result} />
+      {(!result || testToken) && <button className="spin-button" disabled={!canSpin || spinning} onClick={() => setShowGate(true)}>{spinning ? 'Spinning…' : testToken ? 'Test spin' : 'Spin the Vault'}</button>}
+      {!testToken && today?.next_reset_at && <p className="reset">Next vault reset: <Countdown iso={today.next_reset_at} clockOffset={today.clockOffset} /></p>}
       {error && <div className="notice">{error}{today?.next_reset_at && <><br /><Countdown iso={today.next_reset_at} /></>}</div>}
     </section>
 
-    {result.spin_log_id && <section className="win-card">
+    {result?.spin_log_id && <section className="win-card" aria-live="polite">
       <div className="confetti" aria-hidden="true">✦ ✧ ★ ✦ ★ ✧</div>
-      <p className="eyebrow">{result.tier === 'premium' ? 'Premium winner' : 'Tonight’s gift'}</p>
+      <p className="eyebrow">{result.is_test ? 'Test gift' : result.tier === 'premium' ? 'Premium winner' : 'Tonight’s gift'}</p>
       <h2>{result.gift_name}</h2>
       {!claimed ? <ClaimForm result={result} email={email} onDone={setClaimed} /> : <div className="success"><h3>It’s yours.</h3><p>Your claim is saved.</p>{claimed.download_url && <a className="button primary" href={claimed.download_url}>Download your gift</a>}</div>}
       {result.tier === 'download' && result.premium_prize_name && <aside className="store-card"><h3>Want today's premium {result.premium_prize_name}?</h3><a className="button gold" href={BUY_LINKS[result.premium_prize_type]}>Buy it in the store</a><p>Purchase is optional and never affects spins.</p></aside>}
