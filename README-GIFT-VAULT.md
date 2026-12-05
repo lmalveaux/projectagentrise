@@ -36,3 +36,5 @@ Voiding a premium win changes that spin to the day's download, clears the claim,
 ## Fulfillment
 
 Fulfillment is manual. Premium personalization and shipping details appear with the spin record. Audio/video uploads remain in the private `drops` bucket. The app does not call shipping, printing, or podcast services.
+
+
