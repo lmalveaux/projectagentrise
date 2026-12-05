@@ -1,0 +1,80 @@
+import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
+
+const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
+
+export default async function handler(req, res) {
+  const client = await requireAdmin(req, res); if (!client) return;
+  if (req.method === 'GET') {
+    const view = String(req.query.view || 'dashboard');
+    if (view === 'csv') {
+      const { data } = await client.from('spin_log').select('*').order('created_at', { ascending: false });
+      const fields = ['id', 'email', 'spin_day', 'gift_name', 'tier', 'prize_type', 'claimed', 'fulfilled', 'created_at'];
+      const output = [fields.join(','), ...(data || []).map(row => fields.map(f => csvCell(row[f])).join(','))].join('\n');
+      res.status(200).setHeader('Content-Type', 'text/csv').setHeader('Content-Disposition', 'attachment; filename="gift-vault-spins.csv"').send(output); return;
+    }
+    if (view === 'dashboard') {
+      const day = spinDay();
+      const [rounds, spins, todayCount, winnerCount, unfulfilled, settings] = await Promise.all([
+        client.from('premium_rounds').select('*').order('spin_day'),
+        client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,claimed,fulfilled,created_at').order('created_at', { ascending: false }).limit(100),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('spin_day', day),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('tier', 'premium'),
+        client.from('spin_log').select('id', { count: 'exact', head: true }).eq('fulfilled', false),
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff'])
+      ]);
+      const setting = Object.fromEntries((settings.data || []).map(x => [x.key, x.value]));
+      return json(res, 200, { rounds: rounds.data || [], spins: spins.data || [], stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
+    }
+    if (view === 'shouts') {
+      const today = new Date().toISOString().slice(0, 10);
+      const [shouts, prompts, setting] = await Promise.all([
+        client.from('shout_outs').select('*').or(`event_date.is.null,event_date.gte.${today}`).order('sort_order').order('event_date'),
+        client.from('host_prompts').select('*').order('id'),
+        client.from('app_settings').select('value').eq('key', 'shout_signoff').maybeSingle()
+      ]);
+      const base = '{name} announces {event_name} on {event_date} at {venue}. Details: {spoken_link}.';
+      return json(res, 200, { shouts: shouts.data || [], prompts: prompts.data || [], on_air: `${base} ${setting.data?.value || ''}` });
+    }
+    if (view === 'drops') {
+      const [drops, scripts] = await Promise.all([client.from('drop_submissions').select('*').order('created_at', { ascending: false }), client.from('drop_scripts').select('*').order('sort_order')]);
+      const withUrls = await Promise.all((drops.data || []).map(async drop => {
+        if (!drop.media_path) return drop;
+        const { data } = await client.storage.from('drops').createSignedUrl(drop.media_path, 900, { download: false });
+        return { ...drop, signed_url: data?.signedUrl || null };
+      }));
+      return json(res, 200, { drops: withUrls, scripts: scripts.data || [] });
+    }
+    return json(res, 400, { error: 'Unknown view.' });
+  }
+  if (!method(req, res, 'POST')) return;
+  const b = req.body || {}; let result;
+  switch (b.action) {
+    case 'round_open':
+      await client.from('premium_rounds').update({ is_open: false }).neq('id', b.id);
+      result = await client.from('premium_rounds').update({ is_open: true, opened_at: new Date().toISOString() }).eq('id', b.id); break;
+    case 'round_close': result = await client.from('premium_rounds').update({ is_open: false }).eq('id', b.id); break;
+    case 'round_edit': result = await client.from('premium_rounds').update({ prize_name: b.prize_name, prize_type: b.prize_type, winners_allowed: b.winners_allowed }).eq('id', b.id); break;
+    case 'fulfilled': result = await client.from('spin_log').update({ fulfilled: !!b.fulfilled }).eq('id', b.id); break;
+    case 'void_win': {
+      const { data: log } = await client.from('spin_log').select('spin_day,tier').eq('id', b.id).single();
+      if (log?.tier !== 'premium') return json(res, 400, { error: 'Only a premium win can be voided.' });
+      const { error: roundError } = await client.rpc('void_premium_win', { p_spin_log_id: Number(b.id) });
+      result = { error: roundError }; break;
+    }
+    case 'setting': if (!['secret_code', 'shout_signoff'].includes(b.key)) return json(res, 400, { error: 'Invalid setting.' }); result = await client.from('app_settings').upsert({ key: b.key, value: String(b.value || '') }); break;
+    case 'shout_status': result = await client.from('shout_outs').update({ status: b.status }).eq('id', b.id); break;
+    case 'shout_move': result = await client.from('shout_outs').update({ sort_order: Number(b.sort_order) }).eq('id', b.id); break;
+    case 'prompt_edit': {
+      if (b.active) {
+        const { count } = await client.from('host_prompts').select('id', { count: 'exact', head: true }).eq('active', true).neq('id', b.id);
+        if ((count || 0) >= 3) return json(res, 400, { error: 'Only three prompts can be active.' });
+      }
+      result = await client.from('host_prompts').update({ text: b.text, form: b.form, active: !!b.active }).eq('id', b.id); break;
+    }
+    case 'drop_status': result = await client.from('drop_submissions').update({ status: b.status }).eq('id', b.id); break;
+    case 'script_edit': result = await client.from('drop_scripts').update({ title: b.title, script_text: b.script_text, active: !!b.active, allows_custom_text: !!b.allows_custom_text }).eq('id', b.id); break;
+    default: return json(res, 400, { error: 'Unknown action.' });
+  }
+  if (result?.error) return json(res, 500, { error: result.error.message || 'Update failed.' });
+  json(res, 200, { ok: true });
+}

@@ -1,0 +1,63 @@
+import { createClient } from '@supabase/supabase-js';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { api, post } from '../lib/api.js';
+
+const supabase = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
+  ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+  : null;
+
+function Login({ onToken }) {
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState('');
+  const submit = async e => {
+    e.preventDefault(); if (!supabase) return setError('Add the Supabase browser variables first.');
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) setError(authError.message); else onToken(data.session.access_token);
+  };
+  return <main className="admin-login"><form className="modal" onSubmit={submit}><p className="eyebrow">Host access</p><h1>Gift Vault Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>{error && <p className="error">{error}</p>}<button className="button primary">Sign in</button></form></main>;
+}
+
+function useAdmin(token, view) {
+  const [data, setData] = useState(null); const [error, setError] = useState('');
+  const load = () => api(`/api/admin/manage?view=${view}`, { headers: { Authorization: `Bearer ${token}` } }).then(setData).catch(e => setError(e.message));
+  useEffect(load, [view]);
+  return { data, error, load };
+}
+
+function Dashboard({ token }) {
+  const { data, error, load } = useAdmin(token, 'dashboard');
+  const action = async (name, payload) => { await post('/api/admin/manage', { action: name, ...payload }, token); load(); };
+  if (error) return <p className="error">{error}</p>; if (!data) return <p>Loading…</p>;
+  return <div><div className="stats"><div><b>{data.stats.spins_today}</b><span>spins today</span></div><div><b>{data.stats.premium_winners}</b><span>premium wins</span></div><div><b>{data.stats.unfulfilled}</b><span>to fulfill</span></div></div>
+    <section className="admin-card"><div className="section-head"><h2>Premium rounds</h2></div><div className="table-wrap"><table><thead><tr><th>Date</th><th>Prize</th><th>Winner slots</th><th>Status</th><th></th></tr></thead><tbody>{data.rounds.map(r => <tr key={r.id}><td>{r.spin_day}</td><td><input defaultValue={r.prize_name} onBlur={e => action('round_edit', { id: r.id, prize_name: e.target.value, prize_type: r.prize_type, winners_allowed: r.winners_allowed })} /></td><td>{r.winners_awarded} / <input className="tiny" type="number" min="1" defaultValue={r.winners_allowed} onBlur={e => action('round_edit', { id: r.id, prize_name: r.prize_name, prize_type: r.prize_type, winners_allowed: Number(e.target.value) })} /></td><td>{r.is_open ? <span className="pill live">Open</span> : <span className="pill">Closed</span>}</td><td><button onClick={() => action(r.is_open ? 'round_close' : 'round_open', { id: r.id })}>{r.is_open ? 'Close' : 'Open now'}</button></td></tr>)}</tbody></table></div></section>
+    <section className="admin-card"><div className="section-head"><h2>Recent spins</h2><a href="/api/admin/manage?view=csv" target="_blank" rel="noreferrer">Export CSV</a></div><div className="table-wrap"><table><thead><tr><th>Email</th><th>Gift</th><th>Tier</th><th>Claimed</th><th>Fulfilled</th><th></th></tr></thead><tbody>{data.spins.map(s => <tr key={s.id}><td>{s.email}</td><td>{s.gift_name}</td><td>{s.tier}</td><td>{s.claimed ? 'Yes' : 'No'}</td><td>{s.fulfilled ? 'Yes' : 'No'}</td><td><button onClick={() => action('fulfilled', { id: s.id, fulfilled: !s.fulfilled })}>Toggle</button>{s.tier === 'premium' && <button className="danger-link" onClick={() => confirm('Void this win and restore one slot?') && action('void_win', { id: s.id })}>Void</button>}</td></tr>)}</tbody></table></div></section>
+    <section className="admin-card settings"><h2>Broadcast secret</h2><input type="password" defaultValue={data.secret_code || ''} onBlur={e => action('setting', { key: 'secret_code', value: e.target.value })} /><h2>Shout signoff</h2><textarea defaultValue={data.shout_signoff || ''} onBlur={e => action('setting', { key: 'shout_signoff', value: e.target.value })} /></section>
+  </div>;
+}
+
+function Shouts({ token }) {
+  const { data, error, load } = useAdmin(token, 'shouts'); const [onAir, setOnAir] = useState(0);
+  const action = async (name, payload) => { await post('/api/admin/manage', { action: name, ...payload }, token); load(); };
+  const visible = useMemo(() => data?.shouts || [], [data]);
+  if (error) return <p className="error">{error}</p>; if (!data) return <p>Loading…</p>;
+  if (visible.length && data.on_air && onAir >= 0) {
+    const s = visible[onAir % visible.length]; const script = data.on_air.replace('{name}', s.artist_name).replace('{event_name}', s.event_name || 'an event').replace('{event_date}', s.event_date || '').replace('{venue}', s.venue || '').replace('{spoken_link}', s.spoken_link || '');
+    return <div className="on-air"><button onClick={() => setOnAir(-1)}>Exit on-air view</button><p className="eyebrow">{onAir + 1} of {visible.length}</p><textarea value={script} readOnly /><div><button onClick={() => setOnAir((onAir - 1 + visible.length) % visible.length)}>Previous</button><button className="button primary" onClick={() => { action('shout_status', { id: s.id, status: 'read' }); setOnAir((onAir + 1) % visible.length); }}>Mark read & next</button></div></div>;
+  }
+  return <section className="admin-card"><div className="section-head"><h2>Event Shouts & Drop Notes</h2>{visible.length > 0 && <button onClick={() => setOnAir(0)}>On-air view</button>}</div>{visible.map((s, i) => <article className="queue-item" key={s.id}><span className="sort">{i + 1}</span><div><h3>{s.artist_name} · {s.event_name || s.shout_type}</h3><p>{s.event_date} {s.venue}</p><p>{s.message}</p><small>{s.source} · {s.status}</small></div><div className="queue-actions"><button onClick={() => action('shout_status', { id: s.id, status: 'approved' })}>Approve</button><button onClick={() => action('shout_status', { id: s.id, status: 'skipped' })}>Skip</button><button onClick={() => action('shout_move', { id: s.id, sort_order: Math.max(0, i - 1) })}>↑</button><button onClick={() => action('shout_move', { id: s.id, sort_order: i + 1 })}>↓</button></div></article>)}
+    <h3>Host prompts</h3>{data.prompts.map(p => <div className="prompt-edit" key={p.id}><input defaultValue={p.text} onBlur={e => action('prompt_edit', { id: p.id, text: e.target.value, form: p.form, active: p.active })} /><label><input type="checkbox" defaultChecked={p.active} onChange={e => action('prompt_edit', { id: p.id, text: p.text, form: p.form, active: e.target.checked })} /> Active</label></div>)}</section>;
+}
+
+function Drops({ token }) {
+  const { data, error, load } = useAdmin(token, 'drops'); const action = async (name, payload) => { await post('/api/admin/manage', { action: name, ...payload }, token); load(); };
+  if (error) return <p className="error">{error}</p>; if (!data) return <p>Loading…</p>;
+  return <><section className="admin-card"><h2>Recorded drops</h2>{data.drops.map(d => <article className="queue-item" key={d.id}><div><h3>{d.artist_name}</h3><p>{d.website}</p>{d.signed_url && (d.media_path?.endsWith('.mp4') ? <video controls src={d.signed_url} /> : <audio controls src={d.signed_url} />)}{d.media_link && <a href={d.media_link}>Open submitted link</a>}</div><div className="queue-actions"><button onClick={() => action('drop_status', { id: d.id, status: 'approved' })}>Approve</button><button onClick={() => action('drop_status', { id: d.id, status: 'rejected' })}>Reject</button><button onClick={() => action('drop_status', { id: d.id, status: 'aired' })}>Mark aired</button></div></article>)}</section>
+    <section className="admin-card"><h2>Drop scripts</h2>{data.scripts.map(s => <div className="script-edit" key={s.id}><textarea defaultValue={s.script_text} onBlur={e => action('script_edit', { id: s.id, script_text: e.target.value, title: s.title, active: s.active, allows_custom_text: s.allows_custom_text })} /><label><input type="checkbox" defaultChecked={s.active} onChange={e => action('script_edit', { id: s.id, script_text: s.script_text, title: s.title, active: e.target.checked, allows_custom_text: s.allows_custom_text })} /> Active</label></div>)}</section></>;
+}
+
+export default function Admin() {
+  const [token, setToken] = useState(sessionStorage.getItem('giftVaultToken') || '');
+  const login = value => { sessionStorage.setItem('giftVaultToken', value); setToken(value); };
+  if (!token) return <Login onToken={login} />;
+  return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /></Routes></div></main>;
+}

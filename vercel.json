@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/gift-vault/:path*", "destination": "/index.html" },
+    { "source": "/shout-outs/:path*", "destination": "/index.html" },
+    { "source": "/admin/gift-vault/:path*", "destination": "/index.html" }
+  ]
+}
