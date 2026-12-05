@@ -14,8 +14,9 @@ export default async function handler(req, res) {
     }
     if (view === 'dashboard') {
       const day = spinDay();
-      const [rounds, spins, todayCount, winnerCount, unfulfilled, settings] = await Promise.all([
+      const [rounds, gifts, spins, todayCount, winnerCount, unfulfilled, settings] = await Promise.all([
         client.from('premium_rounds').select('*').order('spin_day'),
+        client.from('gift_pool').select('*').order('day_number'),
         client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,claimed,fulfilled,created_at').order('created_at', { ascending: false }).limit(100),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('spin_day', day),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('tier', 'premium'),
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
         client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff'])
       ]);
       const setting = Object.fromEntries((settings.data || []).map(x => [x.key, x.value]));
-      return json(res, 200, { rounds: rounds.data || [], spins: spins.data || [], stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
+      return json(res, 200, { rounds: rounds.data || [], gifts: gifts.data || [], spins: spins.data || [], stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
     }
     if (view === 'shouts') {
       const today = new Date().toISOString().slice(0, 10);
@@ -54,6 +55,7 @@ export default async function handler(req, res) {
       result = await client.from('premium_rounds').update({ is_open: true, opened_at: new Date().toISOString() }).eq('id', b.id); break;
     case 'round_close': result = await client.from('premium_rounds').update({ is_open: false }).eq('id', b.id); break;
     case 'round_edit': result = await client.from('premium_rounds').update({ prize_name: b.prize_name, prize_type: b.prize_type, winners_allowed: b.winners_allowed }).eq('id', b.id); break;
+    case 'gift_edit': result = await client.from('gift_pool').update({ gift_name: b.gift_name, download_url: b.download_url, active: !!b.active }).eq('id', b.id); break;
     case 'fulfilled': result = await client.from('spin_log').update({ fulfilled: !!b.fulfilled }).eq('id', b.id); break;
     case 'void_win': {
       const { data: log } = await client.from('spin_log').select('spin_day,tier').eq('id', b.id).single();
@@ -64,6 +66,7 @@ export default async function handler(req, res) {
     case 'setting': if (!['secret_code', 'shout_signoff'].includes(b.key)) return json(res, 400, { error: 'Invalid setting.' }); result = await client.from('app_settings').upsert({ key: b.key, value: String(b.value || '') }); break;
     case 'shout_status': result = await client.from('shout_outs').update({ status: b.status }).eq('id', b.id); break;
     case 'shout_move': result = await client.from('shout_outs').update({ sort_order: Number(b.sort_order) }).eq('id', b.id); break;
+    case 'shout_add_host': result = await client.from('shout_outs').insert({ shout_type: b.shout_type || 'drop_note', artist_name: b.artist_name || 'Lisa', email: process.env.ADMIN_EMAIL.toLowerCase(), submitter_role: 'Other', message: b.message, consent: false, source: 'host', status: 'approved' }); break;
     case 'prompt_edit': {
       if (b.active) {
         const { count } = await client.from('host_prompts').select('id', { count: 'exact', head: true }).eq('active', true).neq('id', b.id);
