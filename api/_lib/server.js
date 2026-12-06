@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 const buckets = new Map();
 export const FIRST_OPEN_MS = Date.parse('2026-12-13T20:00:00-06:00');
 export const FINAL_CLOSE_MS = Date.parse('2026-12-25T20:00:00-06:00');
+export const MYSTERY_TEASER_END_MS = Date.parse('2026-12-24T20:00:00-06:00');
+export const entryCutoffMs = () => Date.parse(process.env.ENTRY_CUTOFF || '2026-12-24T21:00:00-06:00');
 
 export function db() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Server database environment is not configured.');
@@ -66,3 +68,5 @@ export async function requireAdmin(req, res) {
   if (authError || !data.user?.email || data.user.email.toLowerCase() !== allowed) { json(res, 403, { error: 'This account is not authorized.' }); return null; }
   return client;
 }
+
+

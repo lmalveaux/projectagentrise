@@ -1,6 +1,22 @@
+import { randomInt } from 'node:crypto';
 import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
 
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
+const drawStart = '2026-12-13T20:00:00-06:00';
+const drawCutoff = () => process.env.ENTRY_CUTOFF || '2026-12-24T21:00:00-06:00';
+const maskEmail = value => {
+  const [local, domain] = String(value).split('@');
+  return `${local.slice(0, 1)}${'*'.repeat(Math.max(2, local.length - 1))}@${domain}`;
+};
+
+async function eligibleEmails(client) {
+  const [{ data: spins }, { data: prior }] = await Promise.all([
+    client.from('spin_log').select('email').eq('is_test', false).gte('created_at', drawStart).lte('created_at', drawCutoff()),
+    client.from('grand_draw').select('winner_email')
+  ]);
+  const excluded = new Set((prior || []).map(row => row.winner_email));
+  return [...new Set((spins || []).map(row => row.email))].filter(value => !excluded.has(value));
+}
 
 export default async function handler(req, res) {
   const client = await requireAdmin(req, res); if (!client) return;
@@ -14,17 +30,20 @@ export default async function handler(req, res) {
     }
     if (view === 'dashboard') {
       const day = spinDay();
-      const [rounds, gifts, spins, todayCount, winnerCount, unfulfilled, settings] = await Promise.all([
+      const [rounds, gifts, spins, todayCount, winnerCount, unfulfilled, settings, draws, drawClaims, eligible] = await Promise.all([
         client.from('premium_rounds').select('*').order('spin_day'),
         client.from('gift_pool').select('*').order('day_number'),
-        client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,claimed,fulfilled,created_at').eq('is_test', false).order('created_at', { ascending: false }).limit(100),
+        client.from('spin_log').select('id,email,spin_day,gift_name,tier,prize_type,personalization_data,claimed,fulfilled,made,shipped,created_at').eq('is_test', false).order('created_at', { ascending: false }).limit(100),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('spin_day', day),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('tier', 'premium'),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('fulfilled', false),
-        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode'])
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode']),
+        client.from('grand_draw').select('*').order('drawn_at', { ascending: false }),
+        client.from('grand_draw_claims').select('*'),
+        eligibleEmails(client)
       ]);
       const setting = Object.fromEntries((settings.data || []).map(x => [x.key, x.value]));
-      return json(res, 200, { rounds: rounds.data || [], gifts: gifts.data || [], spins: spins.data || [], stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
+      return json(res, 200, { rounds: rounds.data || [], gifts: gifts.data || [], spins: spins.data || [], draws: draws.data || [], draw_claims: drawClaims.data || [], mystery_eligible_count: eligible.length, stats: { spins_today: todayCount.count || 0, premium_winners: winnerCount.count || 0, unfulfilled: unfulfilled.count || 0 }, ...setting });
     }
     if (view === 'shouts') {
       const today = new Date().toISOString().slice(0, 10);
@@ -73,6 +92,17 @@ export default async function handler(req, res) {
       break;
     }
     case 'fulfilled': result = await client.from('spin_log').update({ fulfilled: !!b.fulfilled }).eq('id', b.id); break;
+    case 'premium_status': result = await client.from('spin_log').update({ made: !!b.made, shipped: !!b.shipped }).eq('id', b.id).eq('tier', 'premium'); break;
+    case 'draw_santa': {
+      const eligible = await eligibleEmails(client);
+      if (!eligible.length) return json(res, 409, { error: 'No eligible emails remain for the draw.' });
+      const winner = eligible[randomInt(eligible.length)];
+      const { data: draw, error } = await client.from('grand_draw').insert({ winner_email: winner, eligible_count: eligible.length, method: 'crypto.randomInt' }).select().single();
+      if (error) return json(res, 500, { error: 'Could not log the Mystery Santa draw.' });
+      const shuffledMasks = eligible.slice(0, 18).map(maskEmail);
+      shuffledMasks.push(maskEmail(winner));
+      return json(res, 200, { draw, animation: shuffledMasks });
+    }
     case 'void_win': {
       const { data: log } = await client.from('spin_log').select('spin_day,tier').eq('id', b.id).single();
       if (log?.tier !== 'premium') return json(res, 400, { error: 'Only a premium win can be voided.' });
@@ -97,3 +127,5 @@ export default async function handler(req, res) {
   if (result?.error) return json(res, 500, { error: result.error.message || 'Update failed.' });
   json(res, 200, { ok: true });
 }
+
+

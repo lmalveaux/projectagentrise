@@ -12,9 +12,12 @@ export default async function handler(req, res) {
   const personalization = req.body?.personalization || {};
   if (!String(personalization.name || '').trim()) return json(res, 400, { error: 'A name is required.' });
   if (spin.tier === 'premium') {
-    const { data: setting } = await client.from('app_settings').select('value').eq('key', 'secret_code').maybeSingle();
-    if (!setting?.value || String(req.body?.code || '').trim() !== setting.value) return json(res, 403, { error: 'That broadcast code is not valid.' });
     if (!personalization.us_18) return json(res, 400, { error: 'Premium prizes require U.S. residency and age 18+.' });
+    if (!['tshirt', 'cup', 'poster'].includes(personalization.item)) return json(res, 400, { error: 'Choose a T-shirt, cup, or poster.' });
+    if (personalization.item === 'tshirt' && !String(personalization.size || '').trim()) return json(res, 400, { error: 'Choose a T-shirt size.' });
+    if (!['street', 'city', 'state', 'zip'].every(key => String(personalization[key] || '').trim())) {
+      return json(res, 400, { error: 'A complete shipping address is required.' });
+    }
   }
   const { error: updateError } = await client.from('spin_log').update({ personalization_data: personalization, claimed: true }).eq('id', id).eq('claimed', false);
   if (updateError) return json(res, 500, { error: 'Could not save the claim.' });
@@ -28,3 +31,5 @@ export default async function handler(req, res) {
   }
   json(res, 200, { claimed: true, download_url: downloadUrl });
 }
+
+

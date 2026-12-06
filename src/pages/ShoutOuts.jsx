@@ -17,7 +17,7 @@ export default function ShoutLanding() {
     <p className="deadline">{SHOUT_SUBMISSION_DEADLINE_TEXT}</p>
     <div className="choice-grid">
       <Link className="choice" to="/shout-outs/event"><span>01</span><h2>Announce an Event</h2><p>Shows, festivals, release parties, and community dates.</p></Link>
-      <Link className="choice gold-choice" to="/shout-outs/drop"><span>02</span><h2>Record a Drop</h2><p>Lend your voice to Lisa's Jazz Alive in 5–10 seconds.</p></Link>
+      <Link className="choice gold-choice" to="/shout-outs/drop"><span>02</span><h2>Record a Drop</h2><p>Lend your voice to LisasJazz in 5–10 seconds.</p></Link>
     </div>
   </main>;
 }
@@ -62,7 +62,7 @@ export function DropForm() {
     try { await api('/api/drop', { method: 'POST', body }); setDone(true); } catch (err) { alert(err.message); }
   };
   if (done) return <main className="narrow success-page"><h1>Drop received.</h1><p>Lisa can now review your recording.</p><Link to="/shout-outs">Back to shout-outs</Link></main>;
-  return <main className="form-page narrow"><Prompts form="drop" /><p className="eyebrow">5–10 seconds of you</p><h1>Record a Drop for Lisa's Jazz Alive</h1><p className="deadline">{SHOUT_SUBMISSION_DEADLINE_TEXT}</p>
+  return <main className="form-page narrow"><Prompts form="drop" /><p className="eyebrow">5–10 seconds of you</p><h1>Record a Drop for LisasJazz</h1><p className="deadline">{SHOUT_SUBMISSION_DEADLINE_TEXT}</p>
     <div className="tips">Record in a quiet room, hold the phone close, smile when you say it, 5–10 seconds per drop.</div>
     <form className="stack" onSubmit={submit}>
       <input className="honeypot" name="company" tabIndex="-1" autoComplete="off" value={form.company} onChange={set} />
@@ -78,3 +78,5 @@ export function DropForm() {
     </form>
   </main>;
 }
+
+

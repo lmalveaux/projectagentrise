@@ -1,4 +1,4 @@
-import { db, FINAL_CLOSE_MS, FIRST_OPEN_MS, json, method, nextReset, spinDay } from './_lib/server.js';
+import { db, entryCutoffMs, FINAL_CLOSE_MS, FIRST_OPEN_MS, json, method, MYSTERY_TEASER_END_MS, nextReset, spinDay } from './_lib/server.js';
 
 export default async function handler(req, res) {
   if (!method(req, res, 'GET')) return;
@@ -21,8 +21,12 @@ export default async function handler(req, res) {
     spin_day: day, day_number: dayNumber >= 1 && dayNumber <= 12 ? dayNumber : null,
     premium_round: round ? { id: round.id, prize_name: round.prize_name, prize_type: round.prize_type, is_open: round.is_open, winners_remaining: Math.max(0, round.winners_allowed - round.winners_awarded) } : null,
     status, opens_at: new Date(FIRST_OPEN_MS).toISOString(), server_time: now.toISOString(),
+    entry_cutoff: new Date(entryCutoffMs()).toISOString(),
+    mystery_santa_teaser: now.getTime() < MYSTERY_TEASER_END_MS,
     reel_images: (artResult.data || []).map(gift => gift.image_url),
     next_reset_at: status === 'open' ? nextReset(now) : null,
     host_prompts: promptsResult.data || [], drop_scripts: scriptsResult.data || []
   });
 }
+
+

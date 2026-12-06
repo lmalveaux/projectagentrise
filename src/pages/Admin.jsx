@@ -14,7 +14,7 @@ function Login({ onToken }) {
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
     if (authError) setError(authError.message); else onToken(data.session.access_token);
   };
-  return <main className="admin-login"><form className="modal" onSubmit={submit}><p className="eyebrow">Host access</p><h1>Gift Vault Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>{error && <p className="error">{error}</p>}<button className="button primary">Sign in</button></form></main>;
+  return <main className="admin-login"><form className="modal" onSubmit={submit}><p className="eyebrow">Host access</p><h1>LisasJazz Gift Vault Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>{error && <p className="error">{error}</p>}<button className="button primary">Sign in</button></form></main>;
 }
 
 function useAdmin(token, view) {
@@ -29,10 +29,13 @@ function useAdmin(token, view) {
 function Dashboard({ token }) {
   const { data, error, load } = useAdmin(token, 'dashboard');
   const [savingTestMode, setSavingTestMode] = useState(false);
+  const [drawDisplay, setDrawDisplay] = useState('');
+  const [drawing, setDrawing] = useState(false);
   const action = async (name, payload) => {
     try {
-      await post('/api/admin/manage', { action: name, ...payload }, token);
+      const result = await post('/api/admin/manage', { action: name, ...payload }, token);
       await load();
+      return result;
     } catch (err) { alert(err.message); }
   };
   const toggleTestMode = async enabled => {
@@ -45,6 +48,20 @@ function Dashboard({ token }) {
     if (!response.ok) return alert('CSV export failed.');
     const url = URL.createObjectURL(await response.blob()); const link = document.createElement('a');
     link.href = url; link.download = 'gift-vault-spins.csv'; link.click(); URL.revokeObjectURL(url);
+  };
+  const drawSanta = async () => {
+    const alternate = data.draws.length > 0;
+    if (!confirm(alternate ? 'Draw an alternate Mystery Santa winner? Earlier winners will be excluded.' : 'Draw the Mystery Santa winner now? This result will be logged.')) return;
+    setDrawing(true);
+    const result = await action('draw_santa', { alternate });
+    if (result?.animation) {
+      for (const masked of result.animation) {
+        setDrawDisplay(masked);
+        await new Promise(resolve => setTimeout(resolve, 95));
+      }
+      setDrawDisplay(result.draw.winner_email);
+    }
+    setDrawing(false);
   };
   if (error) return <p className="error">{error}</p>; if (!data) return <p>Loading…</p>;
   return <div><div className="stats"><div><b>{data.stats.spins_today}</b><span>spins today</span></div><div><b>{data.stats.premium_winners}</b><span>premium wins</span></div><div><b>{data.stats.unfulfilled}</b><span>to fulfill</span></div></div>
@@ -71,9 +88,10 @@ function Dashboard({ token }) {
       </div>
     </section>
     <section className="admin-card"><div className="section-head"><h2>Premium rounds</h2></div><div className="table-wrap"><table><thead><tr><th>Date</th><th>Prize</th><th>Winner slots</th><th>Status</th><th></th></tr></thead><tbody>{data.rounds.map(r => <tr key={r.id}><td>{r.spin_day}</td><td><input defaultValue={r.prize_name} onBlur={e => action('round_edit', { id: r.id, prize_name: e.target.value, prize_type: r.prize_type, winners_allowed: r.winners_allowed })} /></td><td>{r.winners_awarded} / <input className="tiny" type="number" min="1" defaultValue={r.winners_allowed} onBlur={e => action('round_edit', { id: r.id, prize_name: r.prize_name, prize_type: r.prize_type, winners_allowed: Number(e.target.value) })} /></td><td>{r.is_open ? <span className="pill live">Open</span> : <span className="pill">Closed</span>}</td><td><button onClick={() => action(r.is_open ? 'round_close' : 'round_open', { id: r.id })}>{r.is_open ? 'Close' : 'Open now'}</button></td></tr>)}</tbody></table></div></section>
-    <section className="admin-card"><div className="section-head"><h2>Recent spins</h2><button onClick={exportCsv}>Export CSV</button></div><div className="table-wrap"><table><thead><tr><th>Email</th><th>Gift</th><th>Tier</th><th>Claimed</th><th>Fulfilled</th><th></th></tr></thead><tbody>{data.spins.map(s => <tr key={s.id}><td>{s.email}</td><td>{s.gift_name}</td><td>{s.tier}</td><td>{s.claimed ? 'Yes' : 'No'}</td><td>{s.fulfilled ? 'Yes' : 'No'}</td><td><button onClick={() => action('fulfilled', { id: s.id, fulfilled: !s.fulfilled })}>Toggle</button>{s.tier === 'premium' && <button className="danger-link" onClick={() => confirm('Void this win and restore one slot?') && action('void_win', { id: s.id })}>Void</button>}</td></tr>)}</tbody></table></div></section>
+    <section className="admin-card mystery-admin"><div className="section-head"><div><h2>Mystery Santa draw</h2><p>{data.mystery_eligible_count} eligible email{data.mystery_eligible_count === 1 ? '' : 's'} remaining</p></div><button disabled={drawing || data.mystery_eligible_count < 1} onClick={drawSanta}>{data.draws.length ? 'Draw an alternate' : 'Draw Mystery Santa winner'}</button></div>{drawDisplay && <div className={`draw-reel ${drawing ? 'spinning' : 'settled'}`}>{drawDisplay}</div>}<div className="table-wrap"><table><thead><tr><th>Drawn</th><th>Winner email</th><th>Eligible</th><th>Method</th><th>Claim</th></tr></thead><tbody>{data.draws.map(draw => { const claim = data.draw_claims.find(row => row.grand_draw_id === draw.id); return <tr key={draw.id}><td>{new Date(draw.drawn_at).toLocaleString()}</td><td>{draw.winner_email}</td><td>{draw.eligible_count}</td><td>{draw.method}</td><td>{claim ? `${claim.name}${claim.phone ? ` · ${claim.phone}` : ''}${claim.mailing_address ? ` · ${claim.mailing_address}` : ''}` : 'Not claimed'}</td></tr>; })}</tbody></table></div></section>
+    <section className="admin-card"><div className="section-head"><h2>Recent spins</h2><button onClick={exportCsv}>Export CSV</button></div><div className="table-wrap"><table><thead><tr><th>Email</th><th>Gift</th><th>Tier</th><th>Pick / size</th><th>Made</th><th>Shipped</th><th>Claimed</th><th>Fulfilled</th><th></th></tr></thead><tbody>{data.spins.map(s => <tr key={s.id}><td>{s.email}</td><td>{s.gift_name}</td><td>{s.tier}</td><td>{s.tier === 'premium' ? `${s.personalization_data?.item || '—'}${s.personalization_data?.size ? ` / ${s.personalization_data.size}` : ''}` : '—'}</td><td>{s.tier === 'premium' ? <input aria-label={`Made ${s.email}`} type="checkbox" checked={s.made} onChange={e => action('premium_status', { id: s.id, made: e.target.checked, shipped: s.shipped })} /> : '—'}</td><td>{s.tier === 'premium' ? <input aria-label={`Shipped ${s.email}`} type="checkbox" checked={s.shipped} onChange={e => action('premium_status', { id: s.id, made: s.made, shipped: e.target.checked })} /> : '—'}</td><td>{s.claimed ? 'Yes' : 'No'}</td><td>{s.fulfilled ? 'Yes' : 'No'}</td><td><button onClick={() => action('fulfilled', { id: s.id, fulfilled: !s.fulfilled })}>Toggle</button>{s.tier === 'premium' && <button className="danger-link" onClick={() => confirm('Void this win and restore one slot?') && action('void_win', { id: s.id })}>Void</button>}</td></tr>)}</tbody></table></div></section>
     <section className="admin-card"><h2>Gift pool</h2><div className="table-wrap"><table><thead><tr><th>Day</th><th>Gift</th><th>Download URL</th><th>Active</th></tr></thead><tbody>{data.gifts.map(g => <tr key={g.id}><td>{g.day_number}</td><td><input defaultValue={g.gift_name} onBlur={e => action('gift_edit', { ...g, gift_name: e.target.value })} /></td><td><input defaultValue={g.download_url} onBlur={e => action('gift_edit', { ...g, download_url: e.target.value })} /></td><td><input type="checkbox" defaultChecked={g.active} onChange={e => action('gift_edit', { ...g, active: e.target.checked })} /></td></tr>)}</tbody></table></div></section>
-    <section className="admin-card settings"><h2>Broadcast secret</h2><input type="password" defaultValue={data.secret_code || ''} onBlur={e => action('setting', { key: 'secret_code', value: e.target.value })} /><h2>Shout signoff</h2><textarea defaultValue={data.shout_signoff || ''} onBlur={e => action('setting', { key: 'shout_signoff', value: e.target.value })} /></section>
+    <section className="admin-card settings"><h2>Premium code</h2><input type="password" defaultValue={data.secret_code || ''} onBlur={e => action('setting', { key: 'secret_code', value: e.target.value })} /><h2>Shout signoff</h2><textarea defaultValue={data.shout_signoff || ''} onBlur={e => action('setting', { key: 'shout_signoff', value: e.target.value })} /></section>
   </div>;
 }
 
@@ -101,5 +119,7 @@ export default function Admin() {
   const [token, setToken] = useState(sessionStorage.getItem('giftVaultToken') || '');
   const login = value => { sessionStorage.setItem('giftVaultToken', value); setToken(value); };
   if (!token) return <Login onToken={login} />;
-  return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /></Routes></div></main>;
+  return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> LisasJazz Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /></Routes></div></main>;
 }
+
+
