@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { parseSongUrl } from '../_lib/song.js';
+import { MUSIC_HUB_KEYS, parseCollectionUrl, parseReleaseUrl, parseSongUrl, parseStationUrl } from '../_lib/song.js';
 import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
 
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('spin_day', day),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('tier', 'premium'),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('fulfilled', false),
-        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode', 'SONG_URL', 'SONG_TITLE', 'SONG_COVER_URL']),
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode', ...MUSIC_HUB_KEYS]),
         client.from('grand_draw').select('*').order('drawn_at', { ascending: false }),
         client.from('grand_draw_claims').select('*'),
         eligibleEmails(client)
@@ -118,11 +118,31 @@ export default async function handler(req, res) {
       if ((songUrl && !song) || (coverUrl && !cover)) {
         return json(res, 400, { error: 'Use HTTPS URLs for the song and its cover.' });
       }
-      result = await client.from('app_settings').upsert([
+      const settings = [
         { key: 'SONG_URL', value: song?.url || '' },
         { key: 'SONG_TITLE', value: String(b.title || '').trim() },
         { key: 'SONG_COVER_URL', value: cover?.url || '' }
-      ]);
+      ];
+      const hubLinks = [
+        ['release_url', 'NEW_MUSIC_SPOTIFY_URL', value => parseReleaseUrl(value)?.url, 'a Spotify track, album, or playlist link'],
+        ['collection_url', 'COLLECTION_SPOTIFY_URL', value => parseCollectionUrl(value)?.url, 'a Spotify playlist or artist link'],
+        ['mixcloud_url', 'MIXCLOUD_URL', value => parseStationUrl(value, 'mixcloud.com'), 'an HTTPS Mixcloud link'],
+        ['kayt_live_url', 'KAYT_LIVE_URL', value => parseStationUrl(value, 'kaytfm.com'), 'an HTTPS KAYT-FM link']
+      ];
+      for (const [field, key, parse, description] of hubLinks) {
+        if (!(field in b)) continue;
+        const input = String(b[field] || '').trim();
+        const value = parse(input);
+        if (input && !value) return json(res, 400, { error: `Enter ${description}.` });
+        settings.push({ key, value: value || '' });
+      }
+      for (const [field, key, limit] of [['release_title', 'NEW_MUSIC_TITLE', 120], ['release_blurb', 'NEW_MUSIC_BLURB', 240]]) {
+        if (!(field in b)) continue;
+        const value = String(b[field] || '').trim();
+        if (value.length > limit) return json(res, 400, { error: `Keep the new music ${field === 'release_title' ? 'title' : 'blurb'} under ${limit + 1} characters.` });
+        settings.push({ key, value });
+      }
+      result = await client.from('app_settings').upsert(settings);
       break;
     }
     case 'setting': {

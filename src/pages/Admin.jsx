@@ -96,10 +96,28 @@ function Dashboard({ token }) {
   </div>;
 }
 
+const songFields = [
+  { legend: 'Featured song', fields: [
+    { name: 'title', key: 'SONG_TITLE', label: 'Song title' },
+    { name: 'cover_url', key: 'SONG_COVER_URL', label: 'Cover image URL', type: 'url' },
+    { name: 'url', key: 'SONG_URL', label: 'Song URL', type: 'url' }
+  ] },
+  { legend: 'New music', fields: [
+    { name: 'release_title', key: 'NEW_MUSIC_TITLE', label: 'Release title', maxLength: 120 },
+    { name: 'release_blurb', key: 'NEW_MUSIC_BLURB', label: 'Short blurb', maxLength: 240, multiline: true },
+    { name: 'release_url', key: 'NEW_MUSIC_SPOTIFY_URL', label: 'Spotify release URL', type: 'url' }
+  ] },
+  { legend: 'Collection and station links', fields: [
+    { name: 'collection_url', key: 'COLLECTION_SPOTIFY_URL', label: 'Spotify playlist or artist URL', type: 'url' },
+    { name: 'mixcloud_url', key: 'MIXCLOUD_URL', label: 'Mixcloud URL (optional)', type: 'url' },
+    { name: 'kayt_live_url', key: 'KAYT_LIVE_URL', label: 'KAYT-FM live URL (optional)', type: 'url' }
+  ] }
+];
+
 function SongSetting({ token, settings }) {
-  const [url, setUrl] = useState(settings.SONG_URL || '');
-  const [title, setTitle] = useState(settings.SONG_TITLE || '');
-  const [coverUrl, setCoverUrl] = useState(settings.SONG_COVER_URL || '');
+  const [form, setForm] = useState(() => Object.fromEntries(
+    songFields.flatMap(group => group.fields.map(({ name, key }) => [name, settings[key] || '']))
+  ));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -109,8 +127,8 @@ function SongSetting({ token, settings }) {
     setSaving(true);
     setMessage('');
     try {
-      await post('/api/admin/manage', { action: 'song_settings', url, title, cover_url: coverUrl }, token);
-      setMessage('Song page saved.');
+      await post('/api/admin/manage', { action: 'song_settings', ...form }, token);
+      setMessage('Music hub saved.');
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -118,14 +136,26 @@ function SongSetting({ token, settings }) {
     }
   }
 
+  function update(event) {
+    const { name, value } = event.target;
+    setForm(previous => ({ ...previous, [name]: value }));
+    setMessage('');
+  }
+
   return <section className="admin-card">
-    <h2>Song page</h2>
+    <h2>Music hub</h2>
     <form className="stack" onSubmit={save}>
-      <label>Song title<input value={title} onChange={event => { setTitle(event.target.value); setMessage(''); }} /></label>
-      <label>Cover image URL<input type="url" value={coverUrl} onChange={event => { setCoverUrl(event.target.value); setMessage(''); }} placeholder="https://…" /></label>
-      <label>Song URL<input type="url" value={url} onChange={event => { setUrl(event.target.value); setMessage(''); }} placeholder="https://…" /></label>
-      <p>Direct MP3 links play on the page. Streaming links open with a Listen button.</p>
-      <div><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save song page'}</button></div>
+      {songFields.map(({ legend, fields }) => <fieldset className="stack" key={legend}>
+        <legend>{legend}</legend>
+        {fields.map(({ name, label, type, maxLength, multiline }) => <label key={name}>
+          {label}
+          {multiline
+            ? <textarea name={name} value={form[name]} maxLength={maxLength} onChange={update} />
+            : <input name={name} type={type || 'text'} value={form[name]} maxLength={maxLength} onChange={update} />}
+        </label>)}
+      </fieldset>)}
+      <p>For Spotify, use the Share link from the release, playlist, or artist page. Paste the full open.spotify.com address for a collection embed.</p>
+      <div><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save music hub'}</button></div>
       {message && <p role="status">{message}</p>}
     </form>
     <p><Link to="/song">Open the song page</Link></p>
