@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { parseSongUrl } from '../_lib/song.js';
 import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
 
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
@@ -37,7 +38,7 @@ export default async function handler(req, res) {
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('spin_day', day),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('tier', 'premium'),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('fulfilled', false),
-        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode']),
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode', 'SONG_URL']),
         client.from('grand_draw').select('*').order('drawn_at', { ascending: false }),
         client.from('grand_draw_claims').select('*'),
         eligibleEmails(client)
@@ -109,7 +110,22 @@ export default async function handler(req, res) {
       const { error: roundError } = await client.rpc('void_premium_win', { p_spin_log_id: Number(b.id) });
       result = { error: roundError }; break;
     }
-    case 'setting': if (!['secret_code', 'shout_signoff'].includes(b.key)) return json(res, 400, { error: 'Invalid setting.' }); result = await client.from('app_settings').upsert({ key: b.key, value: String(b.value || '') }); break;
+    case 'setting': {
+      if (!['secret_code', 'shout_signoff', 'SONG_URL'].includes(b.key)) {
+        return json(res, 400, { error: 'Invalid setting.' });
+      }
+      let value = String(b.value || '');
+      if (b.key === 'SONG_URL') {
+        value = value.trim();
+        const song = parseSongUrl(value);
+        if (value && !song) {
+          return json(res, 400, { error: 'Enter an HTTPS link to an MP3, stream, or Mixcloud page.' });
+        }
+        value = song?.url || '';
+      }
+      result = await client.from('app_settings').upsert({ key: b.key, value });
+      break;
+    }
     case 'shout_status': result = await client.from('shout_outs').update({ status: b.status }).eq('id', b.id); break;
     case 'shout_move': result = await client.from('shout_outs').update({ sort_order: Number(b.sort_order) }).eq('id', b.id); break;
     case 'shout_add_host': result = await client.from('shout_outs').insert({ shout_type: b.shout_type || 'drop_note', artist_name: b.artist_name || 'Lisa', email: process.env.ADMIN_EMAIL.toLowerCase(), submitter_role: 'Other', message: b.message, consent: false, source: 'host', status: 'approved' }); break;
@@ -127,5 +143,3 @@ export default async function handler(req, res) {
   if (result?.error) return json(res, 500, { error: result.error.message || 'Update failed.' });
   json(res, 200, { ok: true });
 }
-
-

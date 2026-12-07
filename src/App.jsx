@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import GiftVault from './pages/GiftVault.jsx';
 import Rules from './pages/Rules.jsx';
+import Song from './pages/Song.jsx';
 import ShoutLanding, { DropForm, EventForm } from './pages/ShoutOuts.jsx';
 import Admin from './pages/Admin.jsx';
 import { MysterySantaClaim, Unsubscribe } from './pages/AccountPages.jsx';
@@ -21,6 +22,7 @@ export default function App() {
   return <Shell><Routes>
     <Route path="/" element={<Navigate to="/gift-vault" replace />} />
     <Route path="/gift-vault" element={<GiftVault />} />
+    <Route path="/song" element={<Song />} />
     <Route path="/gift-vault/rules" element={<Rules />} />
     <Route path="/gift-vault/unsubscribe" element={<Unsubscribe />} />
     <Route path="/gift-vault/mystery-santa/claim" element={<MysterySantaClaim />} />
@@ -31,5 +33,3 @@ export default function App() {
     <Route path="*" element={<main className="narrow"><h1>That page took a wrong turn.</h1><Link to="/gift-vault">Back to the Boulevard</Link></main>} />
   </Routes></Shell>;
 }
-
-

@@ -74,6 +74,7 @@ function Dashboard({ token }) {
       </label>
       {data.test_mode === 'true' && <p><Link to="/gift-vault?preview=test">Open test spin preview</Link></p>}
     </section>
+    <SongSetting token={token} initialUrl={data.SONG_URL || ''} />
     <section className="admin-card">
       <h2>Reel artwork</h2>
       <div className="stack">
@@ -93,6 +94,38 @@ function Dashboard({ token }) {
     <section className="admin-card"><h2>Gift pool</h2><div className="table-wrap"><table><thead><tr><th>Day</th><th>Gift</th><th>Download URL</th><th>Active</th></tr></thead><tbody>{data.gifts.map(g => <tr key={g.id}><td>{g.day_number}</td><td><input defaultValue={g.gift_name} onBlur={e => action('gift_edit', { ...g, gift_name: e.target.value })} /></td><td><input defaultValue={g.download_url} onBlur={e => action('gift_edit', { ...g, download_url: e.target.value })} /></td><td><input type="checkbox" defaultChecked={g.active} onChange={e => action('gift_edit', { ...g, active: e.target.checked })} /></td></tr>)}</tbody></table></div></section>
     <section className="admin-card settings"><h2>Premium code</h2><input type="password" defaultValue={data.secret_code || ''} onBlur={e => action('setting', { key: 'secret_code', value: e.target.value })} /><h2>Shout signoff</h2><textarea defaultValue={data.shout_signoff || ''} onBlur={e => action('setting', { key: 'shout_signoff', value: e.target.value })} /></section>
   </div>;
+}
+
+function SongSetting({ token, initialUrl }) {
+  const [url, setUrl] = useState(initialUrl);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function save(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      await post('/api/admin/manage', { action: 'setting', key: 'SONG_URL', value: url }, token);
+      setMessage('Song link saved.');
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="admin-card">
+    <h2>Song page</h2>
+    <form className="stack" onSubmit={save}>
+      <label>Song URL<input type="url" value={url} onChange={event => { setUrl(event.target.value); setMessage(''); }} placeholder="https://…" /></label>
+      <p>Direct MP3 links play on the page. Streaming links open with a Listen button.</p>
+      <div><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save song link'}</button></div>
+      {message && <p role="status">{message}</p>}
+    </form>
+    <p><Link to="/song">Open the song page</Link></p>
+  </section>;
 }
 
 function Shouts({ token }) {
@@ -121,5 +154,3 @@ export default function Admin() {
   if (!token) return <Login onToken={login} />;
   return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> LisasJazz Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /></Routes></div></main>;
 }
-
-
