@@ -6,6 +6,21 @@ const nextWindow = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Chicago', weekday: 'long', month: 'short', day: 'numeric',
   hour: 'numeric', minute: '2-digit'
 });
+const centralDay = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', weekday: 'long', month: 'short', day: 'numeric'
+});
+const centralTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit'
+});
+
+function returnMessage(availability) {
+  if (!availability.next_open_at) return '';
+  const opening = new Date(availability.next_open_at);
+  const today = centralDay.format(new Date(availability.server_time));
+  const date = centralDay.format(opening);
+  const time = centralTime.format(opening).replace(':00', '');
+  return `I'm back at ${time} CT${date === today ? '' : ` on ${date}`}.`;
+}
 
 export default function MessageMe() {
   const [availability, setAvailability] = useState(null);
@@ -78,15 +93,22 @@ export default function MessageMe() {
   }
 
   const online = availability?.online === true;
+  const facebookUrl = !online ? availability?.facebook_url : null;
   const next = availability?.next_open_at
     ? `${nextWindow.format(new Date(availability.next_open_at))} CT`
     : '';
 
   return <>
-    <button className="button message-launcher" type="button" onClick={openMessage}>
-      {online ? "Message me now: I'm online" : 'Leave a message'}
-      {!online && next && <small>Next: {next}</small>}
-    </button>
+    <div className={`message-dock${facebookUrl ? ' message-dock-facebook' : ''}`}>
+      {facebookUrl ? <>
+        <a className="button message-launcher" href={facebookUrl} target="_blank" rel="noopener noreferrer">Message me on Facebook</a>
+        {next && <small>{returnMessage(availability)}</small>}
+        <button className="message-form-link" type="button" onClick={openMessage}>or leave a message here</button>
+      </> : <button className="button message-launcher" type="button" onClick={openMessage}>
+        {online ? "Message me now: I'm online" : 'Leave a message'}
+        {!online && next && <small>Next: {next}</small>}
+      </button>}
+    </div>
     <dialog ref={dialog} className="message-dialog" aria-labelledby="message-title">
       <button className="message-close" type="button" aria-label="Close message form" onClick={() => dialog.current.close()}>×</button>
       <h2 id="message-title">{online ? 'Message me now' : 'Leave a message'}</h2>

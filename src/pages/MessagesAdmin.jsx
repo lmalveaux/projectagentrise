@@ -6,7 +6,7 @@ const inboxDate = new Intl.DateTimeFormat('en-US', {
 });
 const splitWindows = value => value.split(',').map(window => window.trim()).filter(Boolean);
 
-function HoursEditor({ settings, token }) {
+function HoursEditor({ settings, facebookUrl, token }) {
   const [hours, setHours] = useState(() => Object.fromEntries(
     Object.entries(settings.hours).map(([day, windows]) => [day, windows.join(', ')])
   ));
@@ -16,6 +16,7 @@ function HoursEditor({ settings, token }) {
   const [away, setAway] = useState(settings.away);
   const [whatsapp, setWhatsapp] = useState(settings.whatsapp);
   const [messenger, setMessenger] = useState(settings.messenger);
+  const [facebook, setFacebook] = useState(facebookUrl);
   const [callNumber, setCallNumber] = useState(settings.call_number);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -36,6 +37,7 @@ function HoursEditor({ settings, token }) {
     try {
       await post('/api/admin/manage', {
         action: 'message_settings',
+        facebook_url: facebook.trim(),
         settings: {
           hours: Object.fromEntries(Object.entries(hours).map(([day, windows]) => [day, splitWindows(windows)])),
           overrides: Object.fromEntries(overrides.map(({ date, windows }) => [date, splitWindows(windows)])),
@@ -77,6 +79,7 @@ function HoursEditor({ settings, token }) {
       </fieldset>
       <label>WhatsApp Business URL<input type="url" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} /></label>
       <label>Facebook Messenger URL<input type="url" value={messenger} onChange={e => setMessenger(e.target.value)} /></label>
+      <label>After-hours Facebook URL<input type="url" value={facebook} onChange={e => setFacebook(e.target.value)} /></label>
       <label>Call the show phone number (Sunday 8–10 PM CT)
         <input type="tel" value={callNumber} onChange={e => setCallNumber(e.target.value)} />
       </label>
@@ -128,6 +131,6 @@ export default function MessagesAdmin({ data, error, page, setPage, reload, toke
         <button disabled={!data.has_more} onClick={() => setPage(page + 1)}>Next page</button>
       </div>
     </section>
-    <HoursEditor settings={data.settings} token={token} />
+    <HoursEditor settings={data.settings} facebookUrl={data.facebook_url || ''} token={token} />
   </>;
 }

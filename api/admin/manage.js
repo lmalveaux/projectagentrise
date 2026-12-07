@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { MUSIC_HUB_KEYS, parseCollectionUrl, parseReleaseUrl, parseSongUrl, parseStationUrl } from '../_lib/song.js';
 import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
-import { decodeMessageSettings, MESSAGE_SETTING, validateMessageSettings } from '../_lib/message-hours.js';
+import { FACEBOOK_SETTING, loadMessageSettings, MESSAGE_SETTING, validateFacebookUrl, validateMessageSettings } from '../_lib/message-hours.js';
 import { notificationConfigured } from '../_lib/message-notify.js';
 
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
@@ -29,19 +29,23 @@ export default async function handler(req, res) {
       const page = Number(req.query.page ?? 0);
       if (!Number.isSafeInteger(page) || page < 0 || page > 100000) return json(res, 400, { error: 'Invalid inbox page.' });
       const pageSize = 25;
-      const [inbox, setting] = await Promise.all([
-        client.from('messages').select('id,name,contact,message,consent,created_at,status')
-          .order('created_at', { ascending: false }).order('id', { ascending: false })
-          .range(page * pageSize, (page + 1) * pageSize),
-        client.from('app_settings').select('value').eq('key', MESSAGE_SETTING).maybeSingle()
-      ]);
-      if (inbox.error || setting.error) return json(res, 503, { error: 'The message inbox is temporarily unavailable.' });
-      return json(res, 200, {
-        messages: inbox.data.slice(0, pageSize),
-        has_more: inbox.data.length > pageSize,
-        settings: decodeMessageSettings(setting.data?.value),
-        notifications_configured: notificationConfigured()
-      });
+      try {
+        const [inbox, preferences] = await Promise.all([
+          client.from('messages').select('id,name,contact,message,consent,created_at,status')
+            .order('created_at', { ascending: false }).order('id', { ascending: false })
+            .range(page * pageSize, (page + 1) * pageSize),
+          loadMessageSettings(client)
+        ]);
+        if (inbox.error) throw inbox.error;
+        return json(res, 200, {
+          messages: inbox.data.slice(0, pageSize),
+          has_more: inbox.data.length > pageSize,
+          ...preferences,
+          notifications_configured: notificationConfigured()
+        });
+      } catch {
+        return json(res, 503, { error: 'The message inbox is temporarily unavailable.' });
+      }
     }
     if (view === 'csv') {
       const { data } = await client.from('spin_log').select('*').eq('is_test', false).order('created_at', { ascending: false });
@@ -91,10 +95,16 @@ export default async function handler(req, res) {
   const b = req.body || {}; let result;
   switch (b.action) {
     case 'message_settings': {
-      let settings;
-      try { settings = validateMessageSettings(b.settings); }
-      catch (error) { return json(res, 400, { error: error.message }); }
-      result = await client.from('app_settings').upsert({ key: MESSAGE_SETTING, value: JSON.stringify(settings) });
+      try {
+        const settings = validateMessageSettings(b.settings);
+        const updates = [{ key: MESSAGE_SETTING, value: JSON.stringify(settings) }];
+        if (b.facebook_url !== undefined) {
+          updates.push({ key: FACEBOOK_SETTING, value: validateFacebookUrl(b.facebook_url) });
+        }
+        result = await client.from('app_settings').upsert(updates);
+      } catch (error) {
+        return json(res, 400, { error: error.message });
+      }
       break;
     }
     case 'message_status': {

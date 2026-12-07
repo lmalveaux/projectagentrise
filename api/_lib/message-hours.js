@@ -1,4 +1,5 @@
 export const MESSAGE_SETTING = 'MESSAGE_ME';
+export const FACEBOOK_SETTING = 'FACEBOOK_URL';
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DEFAULT_WINDOWS = ['08:00-12:00', '14:00-18:00', '20:00-24:00'];
 export const DEFAULT_MESSAGE_SETTINGS = {
@@ -57,6 +58,10 @@ function optionalLink(value, domains, label) {
   return url.href;
 }
 
+export function validateFacebookUrl(value) {
+  return optionalLink(value, ['facebook.com', 'fb.me', 'm.me', 'messenger.com'], 'Facebook');
+}
+
 export function normalizePhone(value) {
   if (typeof value !== 'string' || !/^\+?[\d\s().-]+$/.test(value)) return '';
   const digits = value.replace(/\D/g, '');
@@ -91,6 +96,17 @@ export function validateMessageSettings(input) {
 
 export function decodeMessageSettings(value) {
   return value ? validateMessageSettings(JSON.parse(value)) : DEFAULT_MESSAGE_SETTINGS;
+}
+
+export async function loadMessageSettings(client) {
+  const { data, error } = await client.from('app_settings').select('key,value')
+    .in('key', [MESSAGE_SETTING, FACEBOOK_SETTING]);
+  if (error) throw error;
+  const values = Object.fromEntries(data.map(({ key, value }) => [key, value]));
+  return {
+    settings: decodeMessageSettings(values[MESSAGE_SETTING]),
+    facebook_url: validateFacebookUrl(values[FACEBOOK_SETTING] || '')
+  };
 }
 
 function windowsFor(settings, date) {

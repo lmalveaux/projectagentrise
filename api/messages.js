@@ -1,13 +1,12 @@
 import { db, email, json, rateLimit } from './_lib/server.js';
-import { decodeMessageSettings, messageAvailability, MESSAGE_SETTING, normalizePhone } from './_lib/message-hours.js';
+import { loadMessageSettings, messageAvailability, normalizePhone } from './_lib/message-hours.js';
 import { notifyNewMessage } from './_lib/message-notify.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const { data, error } = await db().from('app_settings').select('value').eq('key', MESSAGE_SETTING).maybeSingle();
-      if (error) throw error;
-      return json(res, 200, messageAvailability(decodeMessageSettings(data?.value)));
+      const { settings, facebook_url } = await loadMessageSettings(db());
+      return json(res, 200, { ...messageAvailability(settings), facebook_url: facebook_url || null });
     } catch (error) {
       console.warn('Message availability lookup failed', error.code || 'configuration');
       return json(res, 503, { error: 'Message hours are temporarily unavailable.' });
