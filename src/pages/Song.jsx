@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, post } from '../lib/api.js';
+import './song.css';
 
 export default function Song() {
   const [song, setSong] = useState(null);
@@ -10,6 +11,8 @@ export default function Song() {
   const [busy, setBusy] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [signupError, setSignupError] = useState('');
+  const [coverFailed, setCoverFailed] = useState(false);
+  const title = song?.title || 'LisasJazz song';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,7 +39,11 @@ export default function Song() {
 
   return <main className="narrow legal">
     <p className="eyebrow">LisasJazz</p>
-    <h1>Listen to the song</h1>
+    <h1>{title}</h1>
+    {song?.cover_url && !coverFailed
+      ? <img className="song-cover" src={song.cover_url} alt={`Cover art for ${title}`} onError={() => setCoverFailed(true)} />
+      : <div className="song-cover song-cover-placeholder" aria-hidden="true"><span>LJ</span></div>}
+    <p>From LisasJazz. Music you can feel.</p>
     {loadError && <p role="status">{loadError}</p>}
     {!song && !loadError && <p role="status">Loading song…</p>}
     {song && !song.url && <p>The song link is coming soon.</p>}
@@ -49,9 +56,12 @@ export default function Song() {
       ? <p role="status">You’re signed up for LisasJazz gifts and news.</p>
       : <form className="stack light-form" onSubmit={subscribe}>
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
-        <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} /> Send me LisasJazz gifts and news</label>
+        <div className="song-consent">
+          <label className="check"><input type="checkbox" required aria-describedby="song-consent-details" checked={consent} onChange={event => setConsent(event.target.checked)} /> Send me LisasJazz gifts and news</label>
+          <small id="song-consent-details">By checking, you agree to receive emails from LisasJazz (Jemd Holdings LLC). <Link to="/gift-vault/unsubscribe">Unsubscribe anytime.</Link></small>
+        </div>
         {signupError && <p className="error" role="alert">{signupError}</p>}
-        <button className="button primary" disabled={busy}>{busy ? 'Signing up…' : 'Sign up'}</button>
+        <button className="button primary" disabled={!consent || busy}>{busy ? 'Signing up…' : 'Sign up'}</button>
       </form>}
     <p><Link to="/gift-vault">Back to the LisasJazz Gift Vault</Link></p>
   </main>;

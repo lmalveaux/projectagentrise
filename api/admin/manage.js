@@ -38,7 +38,7 @@ export default async function handler(req, res) {
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('spin_day', day),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('tier', 'premium'),
         client.from('spin_log').select('id', { count: 'exact', head: true }).eq('is_test', false).eq('fulfilled', false),
-        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode', 'SONG_URL']),
+        client.from('app_settings').select('key,value').in('key', ['secret_code', 'shout_signoff', 'test_mode', 'SONG_URL', 'SONG_TITLE', 'SONG_COVER_URL']),
         client.from('grand_draw').select('*').order('drawn_at', { ascending: false }),
         client.from('grand_draw_claims').select('*'),
         eligibleEmails(client)
@@ -109,6 +109,21 @@ export default async function handler(req, res) {
       if (log?.tier !== 'premium') return json(res, 400, { error: 'Only a premium win can be voided.' });
       const { error: roundError } = await client.rpc('void_premium_win', { p_spin_log_id: Number(b.id) });
       result = { error: roundError }; break;
+    }
+    case 'song_settings': {
+      const songUrl = String(b.url || '').trim();
+      const coverUrl = String(b.cover_url || '').trim();
+      const song = parseSongUrl(songUrl);
+      const cover = parseSongUrl(coverUrl);
+      if ((songUrl && !song) || (coverUrl && !cover)) {
+        return json(res, 400, { error: 'Use HTTPS URLs for the song and its cover.' });
+      }
+      result = await client.from('app_settings').upsert([
+        { key: 'SONG_URL', value: song?.url || '' },
+        { key: 'SONG_TITLE', value: String(b.title || '').trim() },
+        { key: 'SONG_COVER_URL', value: cover?.url || '' }
+      ]);
+      break;
     }
     case 'setting': {
       if (!['secret_code', 'shout_signoff', 'SONG_URL'].includes(b.key)) {

@@ -3,9 +3,16 @@ import { parseSongUrl } from './_lib/song.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    const { data, error } = await db().from('app_settings').select('value').eq('key', 'SONG_URL').maybeSingle();
+    const { data, error } = await db().from('app_settings').select('key,value')
+      .in('key', ['SONG_URL', 'SONG_TITLE', 'SONG_COVER_URL']);
     if (error) return json(res, 500, { error: 'The song link is temporarily unavailable.' });
-    return json(res, 200, parseSongUrl(data?.value) || { url: null, kind: null });
+    const settings = Object.fromEntries(data.map(({ key, value }) => [key, value]));
+    const song = parseSongUrl(settings.SONG_URL) || { url: null, kind: null };
+    return json(res, 200, {
+      ...song,
+      title: settings.SONG_TITLE || null,
+      cover_url: parseSongUrl(settings.SONG_COVER_URL)?.url || null
+    });
   }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');

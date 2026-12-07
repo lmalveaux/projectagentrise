@@ -74,7 +74,7 @@ function Dashboard({ token }) {
       </label>
       {data.test_mode === 'true' && <p><Link to="/gift-vault?preview=test">Open test spin preview</Link></p>}
     </section>
-    <SongSetting token={token} initialUrl={data.SONG_URL || ''} />
+    <SongSetting token={token} settings={data} />
     <section className="admin-card">
       <h2>Reel artwork</h2>
       <div className="stack">
@@ -96,8 +96,10 @@ function Dashboard({ token }) {
   </div>;
 }
 
-function SongSetting({ token, initialUrl }) {
-  const [url, setUrl] = useState(initialUrl);
+function SongSetting({ token, settings }) {
+  const [url, setUrl] = useState(settings.SONG_URL || '');
+  const [title, setTitle] = useState(settings.SONG_TITLE || '');
+  const [coverUrl, setCoverUrl] = useState(settings.SONG_COVER_URL || '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -107,8 +109,8 @@ function SongSetting({ token, initialUrl }) {
     setSaving(true);
     setMessage('');
     try {
-      await post('/api/admin/manage', { action: 'setting', key: 'SONG_URL', value: url }, token);
-      setMessage('Song link saved.');
+      await post('/api/admin/manage', { action: 'song_settings', url, title, cover_url: coverUrl }, token);
+      setMessage('Song page saved.');
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -119,9 +121,11 @@ function SongSetting({ token, initialUrl }) {
   return <section className="admin-card">
     <h2>Song page</h2>
     <form className="stack" onSubmit={save}>
+      <label>Song title<input value={title} onChange={event => { setTitle(event.target.value); setMessage(''); }} /></label>
+      <label>Cover image URL<input type="url" value={coverUrl} onChange={event => { setCoverUrl(event.target.value); setMessage(''); }} placeholder="https://…" /></label>
       <label>Song URL<input type="url" value={url} onChange={event => { setUrl(event.target.value); setMessage(''); }} placeholder="https://…" /></label>
       <p>Direct MP3 links play on the page. Streaming links open with a Listen button.</p>
-      <div><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save song link'}</button></div>
+      <div><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save song page'}</button></div>
       {message && <p role="status">{message}</p>}
     </form>
     <p><Link to="/song">Open the song page</Link></p>

@@ -1,0 +1,56 @@
+.site-shell > .topbar .site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2.2vw, 24px);
+}
+
+.site-nav a {
+  padding: 10px 0 7px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.site-shell > .topbar .site-nav a[aria-current="page"] {
+  border-color: var(--gold);
+  color: #ffe5a0;
+}
+
+.site-footer {
+  flex-direction: column;
+  gap: 14px;
+  padding-inline: 16px;
+}
+
+.site-footer nav,
+.site-footer-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+}
+
+.site-footer nav { color: var(--cream); }
+.site-footer-details { font-size: .8rem; }
+
+.win-listen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 24px;
+  padding: 12px 16px;
+  border: 1px solid #d9c787;
+  border-radius: 12px;
+  background: #fff7d9;
+}
+
+.win-listen h3 { margin: 0; font-size: 1rem; }
+.win-listen .button { min-height: 42px; padding-inline: 16px; }
+
+@media (max-width: 540px) {
+  .site-shell > .topbar { padding-inline: 12px; gap: 8px; }
+  .site-shell > .topbar .brand { gap: 5px; font-size: .87rem; white-space: nowrap; }
+  .site-shell > .topbar .brand span { width: 28px; height: 28px; font-size: .75rem; }
+  .site-shell > .topbar .site-nav a { font-size: .8rem; }
+}

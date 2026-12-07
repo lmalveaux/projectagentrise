@@ -1,10 +1,12 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import GiftVault from './pages/GiftVault.jsx';
 import Rules from './pages/Rules.jsx';
 import Song from './pages/Song.jsx';
 import ShoutLanding, { DropForm, EventForm } from './pages/ShoutOuts.jsx';
 import Admin from './pages/Admin.jsx';
 import { MysterySantaClaim, Unsubscribe } from './pages/AccountPages.jsx';
+import { DONATE_LINK } from './config/giftVault.js';
+import './site-nav.css';
 
 document.title = 'LisasJazz Gift Vault';
 
@@ -12,9 +14,27 @@ function Shell({ children }) {
   return <div className="site-shell">
     <header className="topbar">
       <Link className="brand" to="/gift-vault"><span>LJ</span> LisasJazz</Link>
-      <nav><Link to="/gift-vault">Gift Vault</Link><Link to="/shout-outs">Shout-Outs</Link></nav>
+      <nav className="site-nav" aria-label="Main navigation">
+        <NavLink to="/gift-vault">Gift Vault</NavLink>
+        <NavLink to="/song" end>Listen</NavLink>
+        <NavLink to="/shout-outs">Shout-Outs</NavLink>
+      </nav>
     </header>
     {children}
+    <footer className="site-footer">
+      <nav aria-label="Footer navigation">
+        <Link to="/gift-vault/rules">Official rules</Link>
+        <Link to="/song">Listen</Link>
+        <Link to="/shout-outs">Send a shout-out</Link>
+        <a href={DONATE_LINK}>Keep LisasJazz Alive!</a>
+      </nav>
+      <div className="site-footer-details">
+        <span>LisasJazz</span>
+        <Link to="/gift-vault/unsubscribe">Unsubscribe</Link>
+        <Link to="/gift-vault/mystery-santa/claim">Mystery Santa claim</Link>
+        <span>Sponsored by Jemd Holdings LLC</span>
+      </div>
+    </footer>
   </div>;
 }
 
