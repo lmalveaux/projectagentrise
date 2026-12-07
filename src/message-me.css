@@ -1,0 +1,41 @@
+.message-launcher {
+  position: fixed;
+  z-index: 25;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: calc(100vw - 24px);
+  padding-inline: 16px;
+  border: 1px solid #ffe099;
+  background: #d4af37;
+  color: #24120a;
+  box-shadow: 0 4px 20px #0009;
+  font-size: .9rem;
+}
+
+.message-launcher:has(small) { flex-direction: column; gap: 2px; padding-block: 7px; }
+.message-launcher small { font-size: .72rem; font-weight: 600; }
+.site-shell .site-footer { padding-bottom: max(82px, calc(70px + env(safe-area-inset-bottom))); }
+
+.message-dialog {
+  box-sizing: border-box;
+  width: min(100% - 24px, 460px);
+  max-height: min(85dvh, 680px);
+  padding: clamp(18px, 5vw, 28px);
+  border: 2px solid #d4af37;
+  border-radius: 18px;
+  background: #fff9ed;
+  color: #24120a;
+  overflow-y: auto;
+}
+
+.message-dialog::backdrop { background: #12070ac9; }
+.message-dialog h2 { margin: 0 28px 12px 0; font: 700 1.7rem 'Playfair Display', Georgia, serif; }
+.message-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; background: transparent; border: 0; font-size: 1.5rem; cursor: pointer; }
+.message-dialog .stack { gap: 12px; }
+.message-dialog textarea { min-height: 88px; }
+.message-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.message-channels { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: .9rem; }
+.message-admin-row { border-top: 1px solid #e5d9c5; padding: 12px 0; }
+.message-admin-row p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.message-admin-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }

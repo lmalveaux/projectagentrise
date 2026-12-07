@@ -1,6 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { MUSIC_HUB_KEYS, parseCollectionUrl, parseReleaseUrl, parseSongUrl, parseStationUrl } from '../_lib/song.js';
 import { json, method, requireAdmin, spinDay } from '../_lib/server.js';
+import { decodeMessageSettings, MESSAGE_SETTING, validateMessageSettings } from '../_lib/message-hours.js';
+import { notificationConfigured } from '../_lib/message-notify.js';
 
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
 const drawStart = '2026-12-13T20:00:00-06:00';
@@ -23,6 +25,24 @@ export default async function handler(req, res) {
   const client = await requireAdmin(req, res); if (!client) return;
   if (req.method === 'GET') {
     const view = String(req.query.view || 'dashboard');
+    if (view === 'messages') {
+      const page = Number(req.query.page ?? 0);
+      if (!Number.isSafeInteger(page) || page < 0 || page > 100000) return json(res, 400, { error: 'Invalid inbox page.' });
+      const pageSize = 25;
+      const [inbox, setting] = await Promise.all([
+        client.from('messages').select('id,name,contact,message,consent,created_at,status')
+          .order('created_at', { ascending: false }).order('id', { ascending: false })
+          .range(page * pageSize, (page + 1) * pageSize),
+        client.from('app_settings').select('value').eq('key', MESSAGE_SETTING).maybeSingle()
+      ]);
+      if (inbox.error || setting.error) return json(res, 503, { error: 'The message inbox is temporarily unavailable.' });
+      return json(res, 200, {
+        messages: inbox.data.slice(0, pageSize),
+        has_more: inbox.data.length > pageSize,
+        settings: decodeMessageSettings(setting.data?.value),
+        notifications_configured: notificationConfigured()
+      });
+    }
     if (view === 'csv') {
       const { data } = await client.from('spin_log').select('*').eq('is_test', false).order('created_at', { ascending: false });
       const fields = ['id', 'email', 'spin_day', 'gift_name', 'tier', 'prize_type', 'claimed', 'fulfilled', 'created_at'];
@@ -70,6 +90,22 @@ export default async function handler(req, res) {
   if (!method(req, res, 'POST')) return;
   const b = req.body || {}; let result;
   switch (b.action) {
+    case 'message_settings': {
+      let settings;
+      try { settings = validateMessageSettings(b.settings); }
+      catch (error) { return json(res, 400, { error: error.message }); }
+      result = await client.from('app_settings').upsert({ key: MESSAGE_SETTING, value: JSON.stringify(settings) });
+      break;
+    }
+    case 'message_status': {
+      if (typeof b.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.id)
+        || !['new', 'replied', 'archived'].includes(b.status)) {
+        return json(res, 400, { error: 'Invalid message or status.' });
+      }
+      result = await client.from('messages').update({ status: b.status }).eq('id', b.id).select('id').maybeSingle();
+      if (!result.error && !result.data) return json(res, 404, { error: 'Message not found.' });
+      break;
+    }
     case 'round_open':
       await client.from('premium_rounds').update({ is_open: false }).neq('id', b.id);
       result = await client.from('premium_rounds').update({ is_open: true, opened_at: new Date().toISOString() }).eq('id', b.id); break;

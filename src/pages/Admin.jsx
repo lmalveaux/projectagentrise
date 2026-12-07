@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { api, post } from '../lib/api.js';
+import MessagesAdmin from './MessagesAdmin.jsx';
 
 const supabase = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
   ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
@@ -17,11 +18,11 @@ function Login({ onToken }) {
   return <main className="admin-login"><form className="modal" onSubmit={submit}><p className="eyebrow">Host access</p><h1>LisasJazz Gift Vault Admin</h1><label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label><label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>{error && <p className="error">{error}</p>}<button className="button primary">Sign in</button></form></main>;
 }
 
-function useAdmin(token, view) {
+function useAdmin(token, view, page) {
   const [data, setData] = useState(null); const [error, setError] = useState('');
-  const load = useCallback(() => api(`/api/admin/manage?view=${view}`, { headers: { Authorization: `Bearer ${token}` } })
+  const load = useCallback(() => api(`/api/admin/manage?view=${view}${page === undefined ? '' : `&page=${page}`}`, { headers: { Authorization: `Bearer ${token}` } })
     .then(result => { setError(''); setData(result); })
-    .catch(e => setError(e.message)), [token, view]);
+    .catch(e => setError(e.message)), [token, view, page]);
   useEffect(() => { load(); }, [load]);
   return { data, error, load };
 }
@@ -182,9 +183,15 @@ function Drops({ token }) {
     <section className="admin-card"><h2>Drop scripts</h2>{data.scripts.map(s => <div className="script-edit" key={s.id}><textarea defaultValue={s.script_text} onBlur={e => action('script_edit', { id: s.id, script_text: e.target.value, title: s.title, active: s.active, allows_custom_text: s.allows_custom_text })} /><label><input type="checkbox" defaultChecked={s.active} onChange={e => action('script_edit', { id: s.id, script_text: s.script_text, title: s.title, active: e.target.checked, allows_custom_text: s.allows_custom_text })} /> Active</label></div>)}</section></>;
 }
 
+function Messages({ token }) {
+  const [page, setPage] = useState(0);
+  const { data, error, load } = useAdmin(token, 'messages', page);
+  return <MessagesAdmin data={data} error={error} page={page} setPage={setPage} reload={load} token={token} />;
+}
+
 export default function Admin() {
   const [token, setToken] = useState(sessionStorage.getItem('giftVaultToken') || '');
   const login = value => { sessionStorage.setItem('giftVaultToken', value); setToken(value); };
   if (!token) return <Login onToken={login} />;
-  return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> LisasJazz Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /></Routes></div></main>;
+  return <main className="admin"><aside><Link className="brand" to="/admin/gift-vault"><span>LJ</span> LisasJazz Host desk</Link><NavLink end to="/admin/gift-vault">Vault</NavLink><NavLink to="/admin/gift-vault/shouts">Shouts</NavLink><NavLink to="/admin/gift-vault/drops">Drops</NavLink><NavLink to="/admin/gift-vault/messages">Messages</NavLink><button onClick={() => { sessionStorage.removeItem('giftVaultToken'); setToken(''); }}>Sign out</button></aside><div className="admin-main"><Routes><Route index element={<Dashboard token={token} />} /><Route path="shouts" element={<Shouts token={token} />} /><Route path="drops" element={<Drops token={token} />} /><Route path="messages" element={<Messages token={token} />} /></Routes></div></main>;
 }

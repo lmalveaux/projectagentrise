@@ -4,6 +4,7 @@ import Rules from './pages/Rules.jsx';
 import Song from './pages/Song.jsx';
 import ShoutLanding, { DropForm, EventForm } from './pages/ShoutOuts.jsx';
 import Admin from './pages/Admin.jsx';
+import MessageMe from './MessageMe.jsx';
 import { MysterySantaClaim, Unsubscribe } from './pages/AccountPages.jsx';
 import { DONATE_LINK } from './config/giftVault.js';
 import './site-nav.css';
@@ -35,6 +36,7 @@ function Shell({ children }) {
         <span>Sponsored by Jemd Holdings LLC</span>
       </div>
     </footer>
+    <MessageMe />
   </div>;
 }
 
