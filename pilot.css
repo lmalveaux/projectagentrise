@@ -2885,3 +2885,84 @@ body[data-theme^="sky-view"] #agentNotesAskGptDetails .ask-ai-question-log-item 
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+/* Keep contact previews and the Client Journey empty state readable in every theme. */
+#prospectsWorkspace {
+  --contact-preview-surface: var(--theme-surface, #FFFFFF);
+  --contact-preview-text: var(--theme-text, #0A0A0A);
+  --contact-preview-line: color-mix(in srgb, var(--contact-preview-text) 25%, var(--contact-preview-surface));
+  --contact-preview-header: color-mix(in srgb, var(--contact-preview-text) 7%, var(--contact-preview-surface));
+  --contact-selection: var(--theme-primary, #2F3A6B);
+}
+
+body[data-theme^="sky-view"] #prospectsWorkspace {
+  --contact-preview-surface: #FFFFFF;
+  --contact-preview-text: #0A0A0A;
+  --contact-selection: #2F3A6B;
+}
+
+#prospectsWorkspace .empty-card,
+#importPanel .preview-table {
+  background: var(--contact-preview-surface);
+  color: var(--contact-preview-text);
+}
+
+#prospectsWorkspace .empty-card h2,
+#importPanel .duplicate-warning {
+  color: var(--contact-preview-text);
+}
+
+#importPanel .preview-wrap {
+  max-height: min(55vh, 520px);
+  border-color: var(--contact-preview-line);
+}
+
+#importPanel .preview-table :is(th, td) {
+  border-bottom-color: var(--contact-preview-line);
+}
+
+#importPanel .preview-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--contact-preview-header);
+}
+
+#importPanel :is(.import-count, #masterSelectWrap) {
+  background: var(--contact-preview-header);
+  color: var(--contact-preview-text);
+  border: 1px solid var(--contact-preview-line);
+}
+
+#importPanel #masterSelectWrap {
+  width: fit-content;
+  border-radius: 8px;
+}
+
+#importPanel input.circle-toggle {
+  appearance: none;
+  border: 2px solid var(--contact-selection) !important;
+  background: #FFFFFF !important;
+}
+
+#importPanel input.circle-toggle:checked {
+  background: radial-gradient(circle, var(--contact-selection) 0 53%, #FFFFFF 56%) !important;
+}
+
+#importPanel input.circle-toggle:indeterminate {
+  background: linear-gradient(#FFFFFF 40%, var(--contact-selection) 40% 60%, #FFFFFF 60%) !important;
+}
+
+#importPanel input.circle-toggle:focus-visible {
+  outline: 2px solid var(--contact-selection);
+  outline-offset: 2px;
+}
+
+#importPanel input.circle-toggle:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+#importActions {
+  align-items: end;
+}

@@ -1412,7 +1412,7 @@ body[data-theme^="sky-view"] .topbar .date {
     </style>
   </head>
   <body>
-    <link rel="stylesheet" href="pilot.css?v=panel-close-audit1" />
+    <link rel="stylesheet" href="pilot.css?v=client-journey-import1" />
     <div id="marketingLanding" class="marketing-landing" hidden>
       <section class="marketing-hero" aria-labelledby="marketingHeroTitle">
         <div class="marketing-hero-content">
@@ -1736,8 +1736,11 @@ body[data-theme^="sky-view"] .topbar .date {
         </div>
         <p class="import-summary hidden" id="importSummary"></p>
         <div class="import-counts hidden" id="importCounts" aria-live="polite"></div>
+        <label class="master-select select-all-option hidden" id="masterSelectWrap">
+          <input class="circle-toggle" id="masterImportSelection" type="checkbox" aria-label="Select all imported contacts" />
+          <span id="masterImportAction" aria-hidden="true">Select all</span>
+        </label>
         <div class="preview-wrap hidden" id="previewWrap">
-          <label class="master-select select-all-option hidden" id="masterSelectWrap"><input class="circle-toggle" id="masterImportSelection" type="checkbox" /> Select all names in this list</label>
           <table class="preview-table"><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table>
         </div>
         <div class="removed-import hidden" id="removedImportArea"><strong>Removed from This Import</strong><div id="removedImportList"></div><div class="form-actions"><button class="button button-primary" type="button" id="restoreSelectedRowsButton">Restore Selected</button><button class="button button-secondary" type="button" id="restoreAllRowsButton">Restore All</button></div></div>
@@ -2069,7 +2072,7 @@ body[data-theme^="sky-view"] .topbar .date {
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="pilot.js?v=panel-close-audit2" defer></script>
+    <script src="pilot.js?v=client-journey-import1" defer></script>
     <script src="medicare-minute.js?v=layout65" defer></script>
     <aside id="ar-error-tray" class="ar-error-tray" role="alert" aria-live="assertive" hidden>
       <div class="ar-error-card">

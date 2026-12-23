@@ -144,6 +144,7 @@
         importSelected: document.querySelector("#importSelectedButton"),
         masterSelectWrap: document.querySelector("#masterSelectWrap"),
         masterImportSelection: document.querySelector("#masterImportSelection"),
+        masterImportAction: document.querySelector("#masterImportAction"),
         masterResourceSelectWrap: document.querySelector("#masterResourceSelectWrap"),
         masterResourceSelection: document.querySelector("#masterResourceSelection"),
         removeSelectedRows: document.querySelector("#removeSelectedRowsButton"),
@@ -1384,6 +1385,9 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         elements.importSelected.disabled=!destination||!selected;
         elements.masterImportSelection.checked=Boolean(state.importRows.length)&&selected===state.importRows.length;
         elements.masterImportSelection.indeterminate=selected>0&&selected<state.importRows.length;
+        elements.masterImportSelection.disabled=!state.importRows.length;
+        elements.masterImportAction.textContent=elements.masterImportSelection.checked?'Select none':'Select all';
+        elements.removeSelectedRows.disabled=!selected;
       }
       function renderImportSession(message='') {
         const hasDuplicates=state.importRows.some(item=>item.duplicate);
@@ -1599,7 +1603,12 @@ Would you like to ask a quick question now, or schedule a short review at a bett
           state.csvHeaders=rows[0].map(v=>String(v).trim()); state.csvRows=rows.slice(1); renderMapping();
         });
         [elements.mapFirstName,elements.mapLastName,elements.mapPhone,elements.mapEmail].forEach(el=>el.addEventListener('change',buildImportSession));
-        elements.masterImportSelection.addEventListener('change',event=>{ state.importRows.forEach(row=>row.selected=event.target.checked); renderImportSession(); });
+        elements.masterImportSelection.addEventListener('change',event=>{
+          const selected=event.target.checked;
+          state.importRows.forEach(row=>{row.selected=selected;});
+          elements.previewBody.querySelectorAll('.import-row').forEach(input=>{input.checked=selected;});
+          updateImportCounts();
+        });
         elements.removeSelectedRows.addEventListener('click',()=>requestImportRemoval(state.importRows.filter(row=>row.selected).map(row=>row.id)));
         elements.importDestination.addEventListener('change',()=>{
           elements.importResourceGroupField.classList.toggle('hidden',elements.importDestination.value!==RESOURCE_POOL);
@@ -1629,7 +1638,11 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         elements.previewBody.addEventListener('change',(event)=>{
           const tableRow=event.target.closest('tr[data-import-id]'); if(!tableRow) return;
           const item=state.importRows.find(row=>row.id===tableRow.dataset.importId); if(!item) return;
-          if(event.target.classList.contains('import-row')) item.selected=event.target.checked;
+          if(event.target.classList.contains('import-row')){
+            item.selected=event.target.checked;
+            updateImportCounts();
+            return;
+          }
           if(event.target.classList.contains('import-primary-phone')) { item.primaryPhone=event.target.value; item.duplicate=findDuplicateContact(item.primaryPhone,item.primaryEmail); }
           if(event.target.classList.contains('import-primary-email')) { item.primaryEmail=event.target.value; item.duplicate=findDuplicateContact(item.primaryPhone,item.primaryEmail); }
           if(event.target.classList.contains('duplicate-action')) item.duplicateAction=event.target.value;
