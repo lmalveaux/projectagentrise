@@ -72,6 +72,7 @@
         csvHeaders: [],
         csvRows: [],
         importRows: [],
+        savedImportScope: null,
         removedImportRows: [],
         resourceGroups: [],
         appearanceTheme: "sky-view-day",
@@ -141,6 +142,10 @@
         previewHead: document.querySelector("#previewHead"),
         previewBody: document.querySelector("#previewBody"),
         importActions: document.querySelector("#importActions"),
+        savedImportActions: document.querySelector("#savedImportActions"),
+        deleteSavedImportContacts: document.querySelector("#deleteSavedImportContacts"),
+        deleteAllSavedImportContacts: document.querySelector("#deleteAllSavedImportContacts"),
+        exportSavedImportCsv: document.querySelector("#exportSavedImportCsv"),
         importSelected: document.querySelector("#importSelectedButton"),
         masterSelectWrap: document.querySelector("#masterSelectWrap"),
         masterImportSelection: document.querySelector("#masterImportSelection"),
@@ -212,6 +217,7 @@
         state.csvHeaders = [];
         state.csvRows = [];
         state.importRows = [];
+        state.savedImportScope = null;
         state.removedImportRows = [];
         state.activeFilter = "All Contacts";
         state.internalFilter = "";
@@ -225,6 +231,7 @@
         renderList();
         renderImportSession("All temporary import rows have been cleared.");
         elements.mappingGrid.classList.add("hidden");
+        elements.savedImportActions.classList.add("hidden");
         elements.previewWrap.classList.add("hidden");
         elements.masterSelectWrap.classList.add("hidden");
         elements.importActions.classList.add("hidden");
@@ -1204,16 +1211,13 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         return true;
       }
 
-      function deleteClosedProspect(id) {
+      async function deleteClosedProspect(id) {
         const prospect = state.prospects.find((item) => item.id === id);
         if (!prospect || normalizeStatus(prospect.status) !== "Closed") return;
         if (!window.confirm(`Permanently delete ${fullName(prospect)}? This cannot be undone.`)) return;
 
         state.prospects = state.prospects.filter((item) => item.id !== id);
-        saveProspects();
-        renderFilters();
-        renderFollowUpQueue();
-        renderList();
+        await persistClientJourneyDeletion('Contact deleted.');
       }
 
       function leadNameParts(name = "") {
@@ -1386,26 +1390,140 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         elements.masterImportSelection.checked=Boolean(state.importRows.length)&&selected===state.importRows.length;
         elements.masterImportSelection.indeterminate=selected>0&&selected<state.importRows.length;
         elements.masterImportSelection.disabled=!state.importRows.length;
-        elements.masterImportAction.textContent=elements.masterImportSelection.checked?'Select none':'Select all';
+        elements.masterImportAction.textContent = elements.masterImportSelection.checked ? 'Select None' : 'Select All';
+        elements.deleteSavedImportContacts.disabled = !selected;
+        elements.deleteAllSavedImportContacts.disabled = !state.importRows.length;
+        elements.exportSavedImportCsv.disabled = !state.importRows.length;
         elements.removeSelectedRows.disabled=!selected;
       }
       function renderImportSession(message='') {
         const hasDuplicates=state.importRows.some(item=>item.duplicate);
-        elements.previewHead.innerHTML=`<tr><th>Select</th><th>Name</th><th>Primary phone</th><th>Primary email</th>${hasDuplicates?'<th>Duplicate Review</th>':''}<th>Remove</th></tr>`;
-        elements.previewBody.innerHTML=state.importRows.map(item=>`<tr data-import-id="${item.id}"><td><input type="checkbox" class="import-row circle-toggle" ${item.selected?'checked':''} aria-label="Select ${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'contact')}"></td><td>${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'Unnamed')}</td><td>${item.phones.length>1?`<select class="import-primary-phone import-row-select">${optionList(item.phones,item.primaryPhone)}</select>`:escapeHtml(item.primaryPhone||'-')} ${item.phones.length>1?`<small>${item.phones.length} numbers</small>`:''}</td><td>${item.emails.length>1?`<select class="import-primary-email import-row-select">${optionList(item.emails,item.primaryEmail)}</select>`:escapeHtml(item.primaryEmail||'-')} ${item.emails.length>1?`<small>${item.emails.length} addresses</small>`:''}</td>${hasDuplicates?`<td class="${item.duplicate?'duplicate-warning':''}">${item.duplicate?`Matches ${escapeHtml(fullName(item.duplicate))}<br><select class="duplicate-action import-row-select"><option value="keep" ${item.duplicateAction==='keep'?'selected':''}>Keep Existing</option><option value="incoming" ${item.duplicateAction==='incoming'?'selected':''}>Use Incoming</option><option value="merge" ${item.duplicateAction==='merge'?'selected':''}>Merge</option></select>`:'No match found'}</td>`:''}<td><button class="button button-danger remove-import-row" type="button">Remove from This Import</button></td></tr>`).join('');
+        const rowAction = !state.savedImportScope ? 'Remove from This Import' :
+          state.savedImportScope.groupId ? 'Remove from Group' : 'Delete Contact';
+        elements.previewHead.innerHTML=`<tr><th scope="col">Select</th><th>Name</th><th>Primary phone</th><th>Primary email</th>${hasDuplicates?'<th>Duplicate Review</th>':''}<th>Remove</th></tr>`;
+        elements.previewBody.innerHTML=state.importRows.map(item=>`<tr data-import-id="${escapeHtml(item.id)}"><td><input type="checkbox" class="import-row circle-toggle" id="cj-select-${escapeHtml(item.id)}" name="cj_contact_select" ${item.selected?'checked':''} aria-label="Select ${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'contact')}"></td><td>${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'Unnamed')}</td><td>${item.phones.length>1?`<select class="import-primary-phone import-row-select" id="cj-phone-${escapeHtml(item.id)}" name="cj_phone" aria-label="Primary phone">${optionList(item.phones,item.primaryPhone)}</select>`:escapeHtml(item.primaryPhone||'-')} ${item.phones.length>1?`<small>${item.phones.length} numbers</small>`:''}</td><td>${item.emails.length>1?`<select class="import-primary-email import-row-select" id="cj-email-${escapeHtml(item.id)}" name="cj_email" aria-label="Primary email">${optionList(item.emails,item.primaryEmail)}</select>`:escapeHtml(item.primaryEmail||'-')} ${item.emails.length>1?`<small>${item.emails.length} addresses</small>`:''}</td>${hasDuplicates?`<td class="${item.duplicate?'duplicate-warning':''}">${item.duplicate?`Matches ${escapeHtml(fullName(item.duplicate))}<br><select class="duplicate-action import-row-select" id="cj-duplicate-${escapeHtml(item.id)}" name="cj_duplicate" aria-label="Duplicate action"><option value="keep" ${item.duplicateAction==='keep'?'selected':''}>Keep Existing</option><option value="incoming" ${item.duplicateAction==='incoming'?'selected':''}>Use Incoming</option><option value="merge" ${item.duplicateAction==='merge'?'selected':''}>Merge</option></select>`:'No match found'}</td>`:''}<td><button class="button button-danger remove-import-row" type="button">${rowAction}</button></td></tr>`).join('');
         elements.importSummary.textContent=message||'Review this temporary list. Nothing is saved until you transfer selected contacts.';
-        elements.removedImportList.innerHTML=state.removedImportRows.map(item=>`<div class="import-row-actions"><input class="restore-import-check" type="checkbox" value="${item.id}" /><span>${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'Unnamed')}</span><button class="button button-secondary restore-import-row" type="button" data-import-id="${item.id}">Restore</button></div>`).join('');
+        elements.removedImportList.innerHTML=state.removedImportRows.map(item=>`<div class="import-row-actions"><input class="restore-import-check" id="cj-restore-${escapeHtml(item.id)}" name="cj_restore_contact" type="checkbox" aria-label="Select ${escapeHtml(fullName(item))} to restore" value="${escapeHtml(item.id)}" /><span>${escapeHtml(`${item.firstName} ${item.lastName}`.trim()||'Unnamed')}</span><button class="button button-secondary restore-import-row" type="button" data-import-id="${item.id}">Restore</button></div>`).join('');
         elements.removedImportArea.classList.toggle('hidden',!state.removedImportRows.length);
         elements.masterSelectWrap.classList.remove('hidden');
-        elements.importSummary.classList.remove('hidden'); elements.previewWrap.classList.remove('hidden'); elements.importActions.classList.remove('hidden');
+        elements.importSummary.classList.remove('hidden');
+        elements.previewWrap.classList.remove('hidden');
+        elements.importActions.classList.toggle('hidden', Boolean(state.savedImportScope));
+        elements.savedImportActions.classList.toggle('hidden', !state.savedImportScope);
+        if (state.savedImportScope && !state.importRows.length) {
+          elements.previewBody.innerHTML = '<tr><td colspan="5">No contacts remain in this list.</td></tr>';
+        }
         updateImportCounts();
       }
+      function clearSavedImportPreview() {
+        document.getElementById('deleteResourceGroupDialog')?.close();
+        if (!state.savedImportScope) return;
+        state.savedImportScope = null;
+        state.importRows = [];
+        state.removedImportRows = [];
+        renderImportSession();
+        elements.importPanel.classList.remove('is-visible');
+        for (const panel of [elements.importCounts, elements.importSummary, elements.previewWrap, elements.importActions]) {
+          panel.classList.add('hidden');
+        }
+      }
+
+      function openSavedContactsImport() {
+        if (!pilot.loaded || pilot.demo || !pilot.user) return requestDemoSignIn();
+        const groupId = state.internalFilter.startsWith('group:') ? state.internalFilter.slice(6) : '';
+        state.savedImportScope = { ownerId: pilot.user.id, groupId };
+        state.removedImportRows = [];
+        state.importRows = visibleProspects().map(contact => ({
+          id: contact.id,
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          phones: [],
+          emails: [],
+          primaryPhone: contact.phone || '',
+          primaryEmail: contact.email || '',
+          selected: false,
+        }));
+        elements.csvFileInput.value = '';
+        elements.mappingGrid.classList.add('hidden');
+        elements.importPanel.classList.add('is-visible');
+        renderImportSession('Review saved contacts from the current Client Journey list.');
+        elements.importPanel.scrollIntoView({ block: 'start' });
+        (elements.masterImportSelection.disabled ? elements.closeImport : elements.masterImportSelection).focus({ preventScroll: true });
+      }
+
+      function savedImportContacts(ids) {
+        const scope = state.savedImportScope;
+        if (!scope || !pilot.loaded || pilot.demo || pilot.user?.id !== scope.ownerId) return [];
+        const previewIds = new Set(state.importRows.map(row => row.id));
+        return state.prospects.filter(contact => previewIds.has(contact.id) &&
+          (!ids || ids.has(contact.id)) &&
+          (!scope.groupId || contact.resourceGroupIds?.includes(scope.groupId)));
+      }
+
+      async function deleteSavedImportContacts({ ids, all = false, removeMembership = false } = {}) {
+        const selected = new Set(ids || state.importRows.filter(row => row.selected).map(row => row.id));
+        const contacts = savedImportContacts(all ? undefined : selected);
+        if (!contacts.length) return;
+        if (pilot.saving) {
+          notify('A save is in progress. Try Delete again when it finishes.', true);
+          return;
+        }
+        const { groupId } = state.savedImportScope;
+        const count = contacts.length;
+        const noun = count === 1 ? 'contact' : 'contacts';
+        if (removeMembership && groupId) {
+          if (!window.confirm('Remove ' + count + ' ' + noun + ' from this group?')) return;
+          for (const contact of contacts) {
+            contact.resourceGroupIds = contact.resourceGroupIds.filter(id => id !== groupId);
+          }
+          await persistClientJourneyDeletion('Contacts removed from this group.');
+          return;
+        }
+        if (all) {
+          const answer = window.prompt('Permanently delete all ' + count + ' ' + noun +
+            ' in this view from Agent Rise? This cannot be undone. Type DELETE to confirm.');
+          if (answer !== 'DELETE') return;
+        } else if (!window.confirm('Permanently delete ' + count + ' selected ' + noun +
+          ' from Agent Rise? This cannot be undone.')) return;
+
+        const deleting = new Set(contacts.map(contact => contact.id));
+        state.prospects = state.prospects.filter(contact => !deleting.has(contact.id));
+        await persistClientJourneyDeletion('Deleted ' + count + ' ' + noun + '.');
+      }
+
+      async function persistClientJourneyDeletion(message) {
+        if (state.savedImportScope) {
+          const remaining = new Set(savedImportContacts().map(contact => contact.id));
+          state.importRows = state.importRows.filter(row => remaining.has(row.id));
+          renderImportSession('Remaining saved contacts in the current list.');
+        }
+        renderFilters();
+        renderFollowUpQueue();
+        renderList();
+        renderExportContacts();
+        if (await saveProspects()) notify(message);
+      }
+
+      function exportSavedImportContacts() {
+        const contacts = savedImportContacts();
+        if (!contacts.length) return;
+        const csv = ['Email,First Name,Last Name,Phone', ...contacts.map(contact =>
+          [contact.email, contact.firstName, contact.lastName, contact.phone].map(csvCell).join(',')
+        )].join('\r\n');
+        download('agent-rise-current-contacts.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+      }
+
       function removeImportRows(ids) {
         state.removedImportRows.push(...state.importRows.filter(row=>ids.includes(row.id)));
         state.importRows=state.importRows.filter(row=>!ids.includes(row.id));
         renderImportSession();
       }
       function requestImportRemoval(ids) {
+        if (state.savedImportScope) {
+          const inGroup = Boolean(state.savedImportScope.groupId);
+          void deleteSavedImportContacts({ ids, removeMembership: inGroup });
+          return;
+        }
         if(!ids.length) return;
         if(state.skipRemoveImportWarning){ removeImportRows(ids); return; }
         state.pendingImportRemovalIds=ids;
@@ -1440,6 +1558,7 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         return {id:createId(),firstName:item.firstName,lastName:item.lastName,phone:item.primaryPhone,email:item.primaryEmail,alternatePhones:item.phones.filter(value=>value!==item.primaryPhone),alternateEmails:item.emails.filter(value=>value!==item.primaryEmail),product:'Not selected',nextFollowUp:'',status:'New Lead',leadPool:destination,resourceGroupIds:resourceGroupId?[resourceGroupId]:[],qualificationStatus:doNotContact?'Do Not Market':destination==='Contact Review Pool'?'Review Needed':'',relationshipCategory:'',source:state.importSource,marketingEligibility:doNotContact?'Do Not Market':'Review Needed',clientStatus:doNotContact?'Do Not Contact':'Prospect',policyStatus:'None',notes:destination==='Contact Review Pool'?'Imported for review. Not approved for marketing or sales follow-up.':'Imported contact.',lastContact:'',archived:false};
       }
       function transferSelectedContacts() {
+        if (state.savedImportScope) return;
         const chosen=state.importRows.filter(row=>row.selected); if(!chosen.length){alert('Select at least one contact to transfer.');return;}
         const destination=elements.importDestination.value; if(!destination){alert('Choose a destination before transferring.');return;}
         const resourceGroupId=destination===RESOURCE_POOL?elements.importResourceGroup.value:'';
@@ -1495,26 +1614,70 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         if(state.resourceGroups.some(item=>item.id!==group.id&&item.name.toLowerCase()===name.toLowerCase())){alert('A Resource Group already uses that name.');return;}
         group.name=name; saveProspects(); renderResourceGroups(group.id);
       }
-      function removeResourceGroup() {
-        const id=elements.exportGroup.value; const group=state.resourceGroups.find(item=>item.id===id); if(!group) return;
-        if(!confirm(`Remove the group "${group.name}"? Its contacts will remain in the master contact system.`)) return;
-        state.resourceGroups=state.resourceGroups.filter(item=>item.id!==id);
-        state.prospects.forEach(record=>record.resourceGroupIds=(record.resourceGroupIds||[]).filter(groupId=>groupId!==id));
-        saveProspects(); renderResourceGroups();
+      function openRemoveResourceGroup() {
+        if (!pilot.loaded || pilot.demo || !pilot.user) return requestDemoSignIn();
+        const group = state.resourceGroups.find(item => item.id === elements.exportGroup.value);
+        if (!group) return;
+        const dialog = document.getElementById('deleteResourceGroupDialog');
+        dialog.dataset.groupId = group.id;
+        dialog.dataset.ownerId = pilot.user.id;
+        document.getElementById('deleteResourceGroupContacts').checked = false;
+        const count = state.prospects.filter(contact => contact.resourceGroupIds?.includes(group.id)).length;
+        const noun = count === 1 ? 'contact' : 'contacts';
+        document.getElementById('deleteResourceGroupMessage').textContent =
+          group.name + ' contains ' + count + ' ' + noun + '. Leave the checkbox clear to keep them in your contact bank.';
+        dialog.showModal();
+      }
+
+      async function confirmRemoveResourceGroup() {
+        const dialog = document.getElementById('deleteResourceGroupDialog');
+        if (!dialog.open || !pilot.loaded || pilot.demo || pilot.user?.id !== dialog.dataset.ownerId) return;
+        const id = dialog.dataset.groupId;
+        if (!state.resourceGroups.some(group => group.id === id)) {
+          dialog.close();
+          return;
+        }
+        if (pilot.saving) {
+          notify('A save is in progress. Try Delete Group again when it finishes.', true);
+          return;
+        }
+        const deleteContacts = document.getElementById('deleteResourceGroupContacts').checked;
+        const inGroup = contact => contact.resourceGroupIds?.includes(id);
+        if (deleteContacts) {
+          state.prospects = state.prospects.filter(contact => !inGroup(contact));
+        } else {
+          for (const contact of state.prospects.filter(inGroup)) {
+            contact.resourceGroupIds = contact.resourceGroupIds.filter(groupId => groupId !== id);
+          }
+        }
+        state.resourceGroups = state.resourceGroups.filter(group => group.id !== id);
+        if (state.internalFilter === 'group:' + id) state.internalFilter = '';
+        dialog.close();
+        renderResourceGroups();
+        await persistClientJourneyDeletion(deleteContacts ? 'Group and its contacts deleted.' : 'Group deleted. Contacts kept in your contact bank.');
       }
       function resourceMasterContacts() { return state.prospects; }
       function renderExportContacts() {
         const groupId=elements.exportGroup.value;
         const contacts=resourceMasterContacts();
-        elements.exportContactList.innerHTML=contacts.length?contacts.map(record=>`<label class="master-select"><input class="export-contact circle-toggle" type="checkbox" value="${record.id}" ${record.resourceGroupIds?.includes(groupId)?'checked':''} /> ${escapeHtml(fullName(record))}${record.resourceGroupIds?.includes(groupId)?' — in group':''}</label>`).join(''):'<span class="import-help">No Resource Contacts saved yet.</span>';
+        elements.exportContactList.innerHTML=contacts.length?contacts.map(record=>`<label class="master-select"><input class="export-contact circle-toggle" id="cj-export-${escapeHtml(record.id)}" name="cj_export_contact" type="checkbox" value="${escapeHtml(record.id)}" ${record.resourceGroupIds?.includes(groupId)?'checked':''} /> ${escapeHtml(fullName(record))}${record.resourceGroupIds?.includes(groupId)?' — in group':''}</label>`).join(''):'<span class="import-help">No Resource Contacts saved yet.</span>';
         elements.masterResourceSelectWrap.classList.toggle('hidden',!contacts.length);
         updateResourceMasterSelection();
       }
       function updateResourceMasterSelection() {
-        const checkboxes=[...document.querySelectorAll('.export-contact')];
-        const checked=checkboxes.filter(input=>input.checked).length;
-        elements.masterResourceSelection.checked=Boolean(checkboxes.length)&&checked===checkboxes.length;
-        elements.masterResourceSelection.indeterminate=checked>0&&checked<checkboxes.length;
+        const checkboxes = [...elements.exportContactList.querySelectorAll('.export-contact')];
+        const checked = checkboxes.filter(input => input.checked).length;
+        const groupId = elements.exportGroup.value;
+        const hasGroup = state.resourceGroups.some(group => group.id === groupId);
+        elements.masterResourceSelection.checked = checkboxes.length > 0 && checked === checkboxes.length;
+        elements.masterResourceSelection.indeterminate = checked > 0 && checked < checkboxes.length;
+        elements.masterResourceSelection.disabled = !checkboxes.length;
+        elements.renameResourceGroup.disabled = !hasGroup;
+        elements.removeResourceGroup.disabled = !hasGroup;
+        elements.addSelectedToGroup.disabled = !hasGroup || !checked;
+        elements.removeSelectedFromGroup.disabled = !hasGroup || !checked;
+        elements.exportGroupButton.disabled = !hasGroup || !state.prospects.some(contact => contact.resourceGroupIds?.includes(groupId));
+        elements.exportSelectedButton.disabled = !checked;
       }
       function updateSelectedGroupMembership(remove=false) {
         const groupId=elements.exportGroup.value; if(!groupId) return;
@@ -1543,7 +1706,13 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         const prospect=state.prospects.find(p=>p.id===id); if(!prospect || String(prospect.leadPool ?? '') === 'Do Not Contact') return false;
         state.prospects=state.prospects.map(p=>p.id===id?{...p,leadPool:'Do Not Contact',qualificationStatus:'Do Not Market',marketingEligibility:'Do Not Market',clientStatus:'Do Not Contact',nextFollowUp:''}:p); saveProspects(); renderFollowUpQueue(); renderList(); return true;
       }
-      function deleteImportedContact(id) { const p=state.prospects.find(x=>x.id===id); if(!p||p.leadPool!=='Contact Review Pool') return; if(!confirm(`Delete imported contact ${fullName(p)}?`)) return; state.prospects=state.prospects.filter(x=>x.id!==id); saveProspects(); renderList(); }
+      async function deleteImportedContact(id) {
+        const contact = state.prospects.find(item => item.id === id);
+        if (!contact || contact.leadPool !== 'Contact Review Pool') return;
+        if (!window.confirm('Delete imported contact ' + fullName(contact) + '?')) return;
+        state.prospects = state.prospects.filter(item => item.id !== id);
+        await persistClientJourneyDeletion('Imported contact deleted.');
+      }
 
       function bindEvents() {
         elements.openTrainingButton?.addEventListener("click", openTraining);
@@ -1599,6 +1768,7 @@ Would you like to ask a quick question now, or schedule a short review at a bett
           const text=await file.text();
           const rows=name.endsWith('.vcf') ? parseVcard(text) : parseCsv(text);
           if(rows.length<2){ alert(name.endsWith('.vcf') ? 'This vCard file does not contain readable contacts.' : 'This CSV does not contain data rows.'); return; }
+          state.savedImportScope = null;
           state.importSource=name.endsWith('.vcf') ? 'Phone Contacts' : 'Phone Contacts CSV';
           state.csvHeaders=rows[0].map(v=>String(v).trim()); state.csvRows=rows.slice(1); renderMapping();
         });
@@ -1621,7 +1791,7 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         elements.removedImportList.addEventListener('click',event=>{ const button=event.target.closest('.restore-import-row'); if(button) restoreImportRows([button.dataset.importId]); });
         elements.exportGroup.addEventListener('change',renderExportContacts);
         elements.masterResourceSelection.addEventListener('change',event=>{
-          document.querySelectorAll('.export-contact').forEach(input=>input.checked=event.target.checked);
+          elements.exportContactList.querySelectorAll('.export-contact').forEach(input=>input.checked=event.target.checked);
           updateResourceMasterSelection();
         });
         elements.exportContactList.addEventListener('change',event=>{
@@ -1630,11 +1800,20 @@ Would you like to ask a quick question now, or schedule a short review at a bett
         elements.createResourceGroup.addEventListener('click',createResourceGroup);
         elements.createImportResourceGroup.addEventListener('click',createResourceGroup);
         elements.renameResourceGroup.addEventListener('click',renameResourceGroup);
-        elements.removeResourceGroup.addEventListener('click',removeResourceGroup);
         elements.addSelectedToGroup.addEventListener('click',()=>updateSelectedGroupMembership(false));
         elements.removeSelectedFromGroup.addEventListener('click',()=>updateSelectedGroupMembership(true));
         elements.exportGroupButton.addEventListener('click',()=>exportSelectedContacts(elements.resourceExportFormat.value,true));
         elements.exportSelectedButton.addEventListener('click',()=>exportSelectedContacts(elements.resourceExportFormat.value,false));
+        document.getElementById('prospectsWorkspace').addEventListener('click', event => {
+          const action = event.target.closest('button[data-action]')?.dataset.action;
+          if (action === 'back-to-import') openSavedContactsImport();
+          if (action === 'delete-saved-import') void deleteSavedImportContacts();
+          if (action === 'delete-all-saved-import') void deleteSavedImportContacts({all:true});
+          if (action === 'remove-resource-group') openRemoveResourceGroup();
+          if (action === 'confirm-resource-group-delete') void confirmRemoveResourceGroup();
+          if (action === 'cancel-resource-group-delete') document.getElementById('deleteResourceGroupDialog').close();
+          if (action === 'export-saved-import') exportSavedImportContacts();
+        });
         elements.previewBody.addEventListener('change',(event)=>{
           const tableRow=event.target.closest('tr[data-import-id]'); if(!tableRow) return;
           const item=state.importRows.find(row=>row.id===tableRow.dataset.importId); if(!item) return;
@@ -2539,7 +2718,7 @@ function trialPlanStatus(){
   if(hasPremiumAccess())return 'Pro active';
   return pilot.user?'Limited Access':'No active plan';
 }
-const DOWNLOAD_CONTROL_SELECTOR='a[download],#downloadScriptButton,#exportGroupButton,#exportSelectedButton,.training-ics,[data-archive-text-download],#backupJson,#backupCsv,#downloadFreshPourNote';
+const DOWNLOAD_CONTROL_SELECTOR='a[download],#downloadScriptButton,#exportGroupButton,#exportSelectedButton,#exportSavedImportCsv,.training-ics,[data-archive-text-download],#backupJson,#backupCsv,#downloadFreshPourNote';
 const TRIAL_DOWNLOAD_MESSAGE='Downloads are locked during the free trial. Upgrade to unlock your library.';
 function hasActivePaidSubscription(user=pilot.user){
   const metadata=user?.app_metadata||{},status=String(metadata.subscription_status||metadata.subscriptionStatus||metadata.plan_status||metadata.billing_status||'').trim().toLowerCase();
@@ -3085,6 +3264,7 @@ async function playDemoJazzAudio(event){
 }
 function loadDemoWorkspace(){
   try{
+    clearSavedImportPreview();
     setMarketingLandingVisible(false);
     pilot.demo=true;
     pilot.trialActive=false;
@@ -3131,13 +3311,14 @@ function removeSignedInDemoData(data){
 let loadingAccount=false;
 async function loadAccount(user){
   if(loadingAccount)return;loadingAccount=true;try{
+    if(state.savedImportScope?.ownerId!==user.id)clearSavedImportPreview();
     const guestBackup=null;pilot.demo=false;pilot.demoProspects=[];pilot.demoCalls=[];pilot.demoCarriers=[];pilot.demoTraining=[];pilot.demoTripIncentives=[];
     const result=await loadWorkspaceWithSessionRecovery();if(result.error)throw result.error;
     const data=removeSignedInDemoData(migrateBackup(result.data));state.prospects=data.prospects;state.resourceGroups=data.resourceGroups;trainingAppointments=data.training;pilot.calls=data.calls;pilot.carriers=data.carriers;pilot.events=data.events;state.preferredAgentName=data.profile?.preferredAgentName||'';pilot.workspaceData=normalizeWorkspaceData(data.profile?.workspaceData);calendarSessionKey='';calendarLoadPromise=null;pilot.calendarErrors={};state.appearanceTheme=normalizeAppearanceTheme(pilot.workspaceData.appearanceTheme||data.profile?.appearanceTheme);pilot.workspaceData.appearanceTheme=state.appearanceTheme;state.skipRemoveImportWarning=!!data.profile?.skipRemoveImportWarning;pilot.user=user;await Promise.all([loadSoaRecords(),loadServerEntitlements()]);
     pilot.revision=revisionValue(result.data.revision);pilot.user=user;pilot.demo=false;pilot.trialActive=trialDaysRemaining()>0;pilot.loaded=true;pilot.dirty=false;clearDemoSignInPrompt();setMarketingLandingVisible(false);document.body.classList.remove('is-demo');document.body.classList.add('is-signed-in');initSoftProtection();previousProspects=new Map(state.prospects.map(p=>[p.id,structuredClone(p)]));let guestSaved=true;if(guestBackup)guestSaved=await mergeBackup(guestBackup);else redraw();$('demoBanner').hidden=true;$('accountState').textContent=`Signed in as ${user.email}`;$('menuAccountState').textContent=`Signed in as ${user.email}`;renderAccountBar();$('accountDialog').close();if(guestBackup&&guestSaved)notify('Preview work saved to '+user.email);refreshNotificationIndicator();void loadSavedCalendars().catch(error=>console.warn('Calendar feeds could not refresh:',error));offerMigration();
   }finally{loadingAccount=false;}
 }
-function clearAccount(){state.prospects=[];state.resourceGroups=[];trainingAppointments=[];pilot.calls=[];pilot.carriers=[];pilot.events=[];pilot.soaRecords=[];pilot.soaCarrierForms=[];pilot.jitMasterCarriers=[];todayAskGptQuestions=[];pilot.serverEntitlements={tier:'trial',status:'inactive',proAccess:false,isAdmin:false};pilot.workspaceData=normalizeWorkspaceData({appearanceTheme:'sky-view-day',dailyGoal:5});calendarSessionKey='';calendarLoadPromise=null;pilot.calendarErrors={};state.preferredAgentName='';state.appearanceTheme='sky-view-day';pilot.user=null;pilot.loaded=false;pilot.demo=false;pilot.trialActive=false;pilot.dirty=false;pilot.revision=0;clearDemoSignInPrompt();document.body.classList.remove('is-signed-in','is-demo');initSoftProtection();previousProspects.clear();$('rcHost').replaceChildren();pilot.rcAuthorized=false;pilot.rcReady=false;$('demoBanner').hidden=true;redraw();$('accountState').textContent='Sign in to load your account.';$('menuAccountState').textContent='Sign in to save across devices.';renderAccountBar();showMarketingLanding();}
+function clearAccount(){clearSavedImportPreview();state.prospects=[];state.resourceGroups=[];trainingAppointments=[];pilot.calls=[];pilot.carriers=[];pilot.events=[];pilot.soaRecords=[];pilot.soaCarrierForms=[];pilot.jitMasterCarriers=[];todayAskGptQuestions=[];pilot.serverEntitlements={tier:'trial',status:'inactive',proAccess:false,isAdmin:false};pilot.workspaceData=normalizeWorkspaceData({appearanceTheme:'sky-view-day',dailyGoal:5});calendarSessionKey='';calendarLoadPromise=null;pilot.calendarErrors={};state.preferredAgentName='';state.appearanceTheme='sky-view-day';pilot.user=null;pilot.loaded=false;pilot.demo=false;pilot.trialActive=false;pilot.dirty=false;pilot.revision=0;clearDemoSignInPrompt();document.body.classList.remove('is-signed-in','is-demo');initSoftProtection();previousProspects.clear();$('rcHost').replaceChildren();pilot.rcAuthorized=false;pilot.rcReady=false;$('demoBanner').hidden=true;redraw();$('accountState').textContent='Sign in to load your account.';$('menuAccountState').textContent='Sign in to save across devices.';renderAccountBar();showMarketingLanding();}
 async function persistWorkspace() {
     if (!pilot.loaded) {
         pilot.dirty = true;
@@ -3550,6 +3731,9 @@ function installEditActions(){
   addTopActionPair($('jitCarrierForm'),'Save carrier',()=>$('jitCarrierForm').requestSubmit(),()=>$('jitContractingDialog').close());
   addTopActionPair($('callForm'),'Save call',()=>$('callForm').requestSubmit(),()=>$('callDialog').close());
   addTopActionPair($('trainingForm'),'Save appointment',()=>$('trainingForm').requestSubmit(),closeTraining);
+  elements.form.querySelectorAll('input[id], select[id], textarea[id]').forEach(field => {
+    if (!field.name) field.name = field.id;
+  });
   addTopActionPair(elements.form,'Save prospect',()=>elements.form.requestSubmit(),closeModal);
   addTopActionPair(elements.importPanel,'Save import',()=>elements.importSelected.click(),()=>elements.importPanel.classList.remove('is-visible'));
   addTopActionPair(elements.settingsBackdrop.querySelector('.settings-panel'),'Save settings',()=>closeSettings(true),()=>closeSettings(false));
@@ -3679,7 +3863,7 @@ function installDemoWriteGuard(){
     const attributes=[...control.attributes].map(attribute=>attribute.name).join(' '),label=String(control.textContent||control.value||'').trim();
     const explicit=control.matches('[download],.action-save,#backupJson,#backupCsv,#openCalendarSetup,#saveCalendarUrls,#uploadCarrierSoa,#importSelectedButton,#addSelectedToGroupButton,#removeSelectedFromGroupButton');
     const mutationAttribute=/data-(?:[^ ]*-)?(?:save|delete|remove|resolved|toggle|done|edit)\b/.test(attributes);
-    const mutationAction=['delete-imported','delete-permanently','do-not-market','move-new','move-old'].includes(control.dataset.action)||['qualified','nurture','dnc'].includes(control.dataset.leadAction);
+    const mutationAction=['delete-saved-import','delete-all-saved-import','confirm-resource-group-delete','delete-imported','delete-permanently','do-not-market','move-new','move-old'].includes(control.dataset.action)||['qualified','nurture','dnc'].includes(control.dataset.leadAction);
     const mutationLabel=/^(?:save|add calendar|export|download|upload|delete|remove|publish|generate audio|transfer|restore|mark resolved|send feedback|update password)\b/i.test(label);
     if(!explicit&&!mutationAttribute&&!mutationAction&&!mutationLabel)return;
     event.preventDefault();event.stopImmediatePropagation();requestDemoSignIn();
@@ -3837,7 +4021,7 @@ function bindPilot(){
   guardClick($('clientJourneyToggle')).onclick=()=>setProspectsOpen($('prospectsWorkspace').hidden);
   guardClick($('prospectsButton')).onclick=()=>setProspectsOpen(true);
   ['prospectsExitTop','prospectsExitBottom'].forEach(id=>guardClick($(id)).onclick=()=>setProspectsOpen(false));
-  ['prospectsSaveTop','prospectsSaveBottom'].forEach(id=>guardClick($(id)).onclick=async()=>{await persistWorkspace();notify('Prospect changes saved.');});
+  ['prospectsSaveTop','prospectsSaveBottom'].forEach(id=>guardClick($(id)).onclick=async()=>{if(await persistWorkspace())notify('Prospect changes saved.');});
   guardClick($('importExportButton')).onclick=()=>{setProspectsOpen(true);elements.importPanel.classList.add('is-visible');setTimeout(()=>elements.closeImport.focus(),0);};
   ['saveFreshGoalsTop','saveFreshGoals'].forEach(id=>guardClick($(id)).onclick=saveFreshGoals);
   const openCampaignReview=()=>{renderLeadDesk();$('leadDeskDialog').showModal();setTimeout(()=>document.querySelector('[data-lead-tab="campaigns"]')?.click(),0);};

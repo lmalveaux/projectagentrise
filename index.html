@@ -1412,7 +1412,7 @@ body[data-theme^="sky-view"] .topbar .date {
     </style>
   </head>
   <body>
-    <link rel="stylesheet" href="pilot.css?v=client-journey-import1" />
+    <link rel="stylesheet" href="pilot.css?v=client-journey-import3" />
     <div id="marketingLanding" class="marketing-landing" hidden>
       <section class="marketing-hero" aria-labelledby="marketingHeroTitle">
         <div class="marketing-hero-content">
@@ -1579,6 +1579,7 @@ body[data-theme^="sky-view"] .topbar .date {
           <h1 id="agentTitle">Agent Dashboard</h1>
         </div>
         <div class="header-actions">
+          <button class="button button-secondary" type="button" data-action="back-to-import">Back to Import</button>
           <button class="button button-primary" type="button" id="addProspectButton">+ Add Prospect</button>
         </div>
       </header>
@@ -1587,7 +1588,7 @@ body[data-theme^="sky-view"] .topbar .date {
       <section class="controls" aria-label="Prospect controls">
         <input
           class="search"
-          id="searchInput"
+          id="searchInput" name="searchInput"
           type="search"
           autocomplete="off"
           placeholder="Search by name, phone, or email"
@@ -1714,7 +1715,7 @@ body[data-theme^="sky-view"] .topbar .date {
       <div class="settings-backdrop" id="removeImportBackdrop">
         <section class="settings-panel prospect-card" role="dialog" aria-modal="true" aria-labelledby="removeImportTitle">
           <div><h2 class="import-title" id="removeImportTitle">Remove from This Import?</h2><p class="import-help">This removes the contact only from this import session. It does not remove the contact from your phone.</p></div>
-          <label class="theme-option"><input id="skipRemoveImportWarning" type="checkbox" /> Don’t show this again</label>
+          <label class="theme-option"><input id="skipRemoveImportWarning" name="skipRemoveImportWarning" type="checkbox" /> Don’t show this again</label>
           <div class="form-actions"><button class="button button-primary" type="button" id="continueRemoveImportButton">Continue</button><button class="button button-secondary" type="button" id="cancelRemoveImportButton">Cancel</button></div>
         </section>
       </div>
@@ -1727,56 +1728,76 @@ body[data-theme^="sky-view"] .topbar .date {
           </div>
           <button class="button button-quiet import-close" type="button" id="closeImportButton">Exit</button>
         </div>
-        <input id="csvFileInput" type="file" accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard" />
+        <input id="csvFileInput" name="csvFileInput" aria-label="Choose a CSV or vCard file" type="file" accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard" />
         <div class="mapping-grid hidden" id="mappingGrid">
-          <div class="field"><label for="mapFirstName">First Name</label><select id="mapFirstName"></select></div>
-          <div class="field"><label for="mapLastName">Last Name</label><select id="mapLastName"></select></div>
-          <div class="field"><label for="mapPhone">Phone</label><select id="mapPhone"></select></div>
-          <div class="field"><label for="mapEmail">Email</label><select id="mapEmail"></select></div>
+          <div class="field"><label for="mapFirstName">First Name</label><select id="mapFirstName" name="mapFirstName"></select></div>
+          <div class="field"><label for="mapLastName">Last Name</label><select id="mapLastName" name="mapLastName"></select></div>
+          <div class="field"><label for="mapPhone">Phone</label><select id="mapPhone" name="mapPhone"></select></div>
+          <div class="field"><label for="mapEmail">Email</label><select id="mapEmail" name="mapEmail"></select></div>
         </div>
         <p class="import-summary hidden" id="importSummary"></p>
         <div class="import-counts hidden" id="importCounts" aria-live="polite"></div>
-        <label class="master-select select-all-option hidden" id="masterSelectWrap">
-          <input class="circle-toggle" id="masterImportSelection" type="checkbox" aria-label="Select all imported contacts" />
-          <span id="masterImportAction" aria-hidden="true">Select all</span>
-        </label>
         <div class="preview-wrap hidden" id="previewWrap">
+          <div class="master-select select-all-option hidden" id="masterSelectWrap">
+            <input class="circle-toggle" id="masterImportSelection" name="cj_import_select_all" type="checkbox" aria-label="Select all contacts in this preview" />
+            <label id="masterImportAction" for="masterImportSelection">Select All</label>
+          </div>
           <table class="preview-table"><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table>
         </div>
         <div class="removed-import hidden" id="removedImportArea"><strong>Removed from This Import</strong><div id="removedImportList"></div><div class="form-actions"><button class="button button-primary" type="button" id="restoreSelectedRowsButton">Restore Selected</button><button class="button button-secondary" type="button" id="restoreAllRowsButton">Restore All</button></div></div>
+        <div class="hidden" id="savedImportActions">
+          <div class="form-actions">
+            <button class="button button-danger" type="button" id="deleteSavedImportContacts" data-action="delete-saved-import">Delete Selected</button>
+            <button class="button button-danger" type="button" id="deleteAllSavedImportContacts" data-action="delete-all-saved-import">Delete All</button>
+            <button class="button button-secondary" type="button" id="exportSavedImportCsv" data-action="export-saved-import">Export Current List to CSV</button>
+          </div>
+          <p class="import-help">Use the CSV for bulk removal from your contact bank.</p>
+        </div>
         <div class="form-actions hidden" id="importActions">
           <button class="button button-danger" type="button" id="removeSelectedRowsButton">Remove from This Import <span title="This removes contacts only from this import session, not from your phone." aria-label="Removal help">ⓘ</span></button>
           <div class="field import-destination">
             <label for="importDestination">Destination</label>
-            <select id="importDestination"></select>
+            <select id="importDestination" name="importDestination"></select>
           </div>
           <div class="field import-destination hidden" id="importResourceGroupField">
             <label for="importResourceGroup">Choose Resource Group</label>
-            <select id="importResourceGroup"></select>
+            <select id="importResourceGroup" name="importResourceGroup"></select>
             <button class="button button-secondary" type="button" id="createImportResourceGroupButton">+ Create Resource Group</button>
           </div>
           <button class="button button-primary" type="button" id="importSelectedButton">Transfer Selected to Contact Review Pool</button>
         </div>
       </section>
+        <dialog class="pilot-dialog" id="deleteResourceGroupDialog" aria-labelledby="deleteResourceGroupTitle">
+          <h2 id="deleteResourceGroupTitle">Delete group and its contacts?</h2>
+          <p id="deleteResourceGroupMessage"></p>
+          <div class="cj-group-delete-choice">
+            <input type="checkbox" id="deleteResourceGroupContacts" name="deleteResourceGroupContacts" />
+            <label for="deleteResourceGroupContacts">Also permanently delete this group’s contacts from Agent Rise</label>
+          </div>
+          <div class="form-actions">
+            <button class="button button-secondary" type="button" data-action="cancel-resource-group-delete" autofocus>Cancel</button>
+            <button class="button button-danger" type="button" data-action="confirm-resource-group-delete">Delete Group</button>
+          </div>
+        </dialog>
         <section class="export-panel prospect-card hidden" id="resourcePanel">
           <strong>Resource Contacts</strong>
           <p class="import-summary" id="resourceGroupCount">0 of 5 groups created.</p>
           <p class="import-help hidden" id="resourceGroupLimit">Rename or remove an unused group before creating another.</p>
-          <div class="field import-destination"><label for="exportGroup">Resource group</label><select id="exportGroup"></select></div>
+          <div class="field import-destination"><label for="exportGroup">Resource group</label><select id="exportGroup" name="exportGroup"></select></div>
           <div class="form-actions">
             <button class="button button-primary" type="button" id="createResourceGroupButton">+ Create Resource Group</button>
             <button class="button button-secondary" type="button" id="renameResourceGroupButton">Rename Group</button>
-            <button class="button button-danger" type="button" id="removeResourceGroupButton">Remove Group</button>
+            <button class="button button-danger" type="button" id="removeResourceGroupButton" data-action="remove-resource-group">Remove Group</button>
           </div>
           <div class="selection-list">
-            <label class="master-select select-all-option hidden" id="masterResourceSelectWrap"><input class="circle-toggle" id="masterResourceSelection" type="checkbox" /> Select all names in this list</label>
+            <label class="master-select select-all-option hidden" id="masterResourceSelectWrap"><input class="circle-toggle" id="masterResourceSelection" name="masterResourceSelection" type="checkbox" /> Select all names in this list</label>
             <div id="exportContactList"></div>
           </div>
           <p class="import-safety">Removing a contact from a group does not remove it from your phone or the master contact system.</p>
           <div class="form-actions"><button class="button button-primary" type="button" id="addSelectedToGroupButton">Add Selected Contacts to Group</button><button class="button button-secondary" type="button" id="removeSelectedFromGroupButton">Remove Selected Contacts from Group</button></div>
           <details>
             <summary class="button button-secondary">Advanced export controls</summary>
-          <div class="field import-destination"><label for="resourceExportFormat">Export format</label><select id="resourceExportFormat"><option value="csv">CSV</option><option value="vcf">VCF</option></select></div>
+          <div class="field import-destination"><label for="resourceExportFormat">Export format</label><select id="resourceExportFormat" name="resourceExportFormat"><option value="csv">CSV</option><option value="vcf">VCF</option></select></div>
           <div class="form-actions">
             <button class="button button-secondary" type="button" id="exportGroupButton">Export Group</button>
             <button class="button button-secondary" type="button" id="exportSelectedButton">Export Selected Contacts</button>
@@ -2072,7 +2093,7 @@ body[data-theme^="sky-view"] .topbar .date {
     <script src="config.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="pilot.js?v=client-journey-import1" defer></script>
+    <script src="pilot.js?v=client-journey-import3" defer></script>
     <script src="medicare-minute.js?v=layout65" defer></script>
     <aside id="ar-error-tray" class="ar-error-tray" role="alert" aria-live="assertive" hidden>
       <div class="ar-error-card">

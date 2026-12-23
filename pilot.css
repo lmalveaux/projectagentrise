@@ -2923,7 +2923,7 @@ body[data-theme^="sky-view"] #prospectsWorkspace {
 
 #importPanel .preview-table th {
   position: sticky;
-  top: 0;
+  top: 48px;
   z-index: 1;
   background: var(--contact-preview-header);
 }
@@ -2934,35 +2934,77 @@ body[data-theme^="sky-view"] #prospectsWorkspace {
   border: 1px solid var(--contact-preview-line);
 }
 
-#importPanel #masterSelectWrap {
-  width: fit-content;
-  border-radius: 8px;
-}
-
-#importPanel input.circle-toggle {
+#importPanel input.circle-toggle,
+#resourcePanel input.circle-toggle {
   appearance: none;
   border: 2px solid var(--contact-selection) !important;
   background: #FFFFFF !important;
 }
 
-#importPanel input.circle-toggle:checked {
+#importPanel input.circle-toggle:checked,
+#resourcePanel input.circle-toggle:checked {
   background: radial-gradient(circle, var(--contact-selection) 0 53%, #FFFFFF 56%) !important;
 }
 
-#importPanel input.circle-toggle:indeterminate {
+#importPanel input.circle-toggle:indeterminate,
+#resourcePanel input.circle-toggle:indeterminate {
   background: linear-gradient(#FFFFFF 40%, var(--contact-selection) 40% 60%, #FFFFFF 60%) !important;
 }
 
-#importPanel input.circle-toggle:focus-visible {
+#importPanel input.circle-toggle:focus-visible,
+#resourcePanel input.circle-toggle:focus-visible {
   outline: 2px solid var(--contact-selection);
   outline-offset: 2px;
 }
 
-#importPanel input.circle-toggle:disabled {
+#importPanel input.circle-toggle:disabled,
+#resourcePanel input.circle-toggle:disabled {
   opacity: .5;
   cursor: default;
 }
 
 #importActions {
   align-items: end;
+}
+
+#importPanel #masterSelectWrap {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 0;
+  background: var(--contact-preview-surface);
+}
+
+#importPanel #masterSelectWrap label {
+  color: inherit;
+  cursor: pointer;
+}
+
+#resourcePanel :is(.selection-list, .select-all-option) {
+  background: var(--contact-preview-surface);
+  color: var(--contact-preview-text);
+}
+
+#deleteResourceGroupDialog .cj-group-delete-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#deleteResourceGroupDialog .cj-group-delete-choice input {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+}
+
+#deleteResourceGroupDialog .cj-group-delete-choice label,
+#resourcePanel .selection-list :is(label, .import-help) {
+  color: inherit;
+  margin: 0;
 }
